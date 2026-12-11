@@ -36,6 +36,7 @@ const frameInputs = {
 let availableLayers = [];
 const selectedLayerIds = new Set();
 const scaleInput = document.getElementById('scale');
+const placeInput = document.getElementById('place-preset');
 const grayscaleInput = document.getElementById('grayscale');
 const brightnessInput = document.getElementById('brightness');
 const preview = document.getElementById('preview-image');
@@ -55,6 +56,10 @@ proj4.defs('EPSG:2056', LV95_PROJ);
 
 for (const denominator of PRINT_LAYOUT.scales) {
   scaleInput.add(new Option('1:' + denominator.toLocaleString('de-CH'), denominator));
+}
+
+for (const place of PLACE_PRESETS) {
+  placeInput.add(new Option(place.name, place.name));
 }
 
 initMap();
@@ -271,6 +276,8 @@ function attachEvents() {
     schedulePreview();
   });
 
+  placeInput.addEventListener('change', showPlaceOrCurrentSelection);
+
   scaleInput.addEventListener('change', () => {
     const fixed = Boolean(scaleInput.value);
     frameInputs.width.readOnly = fixed;
@@ -281,7 +288,7 @@ function attachEvents() {
       selection.width = PRINT_LAYOUT.width * Number(scaleInput.value) / 1000;
       selection.height = PRINT_LAYOUT.height * Number(scaleInput.value) / 1000;
     }
-    renderSelection({ fitMap: true });
+    showPlaceOrCurrentSelection();
   });
   grayscaleInput.addEventListener('change', updatePreviewTone);
   brightnessInput.addEventListener('input', updatePreviewTone);
@@ -313,6 +320,17 @@ function attachEvents() {
   });
 
   generateBtn.addEventListener('click', generatePdf);
+}
+
+function showPlaceOrCurrentSelection() {
+  const place = PLACE_PRESETS.find(item => item.name === placeInput.value);
+  if (place) {
+    selection = createSelectionFromBbox(place.bbox, { mode: 'cover' });
+    if (scaleInput.value) {
+      [selection.centerX, selection.centerY] = place.center;
+    }
+  }
+  renderSelection({ fitMap: true, placeName: place?.name });
 }
 
 function applySelectionInputs(event) {
@@ -387,6 +405,7 @@ function getSelectionBoundingBbox(selectionState) {
 }
 
 function renderSelection(options = {}) {
+  placeInput.value = options.placeName || '';
   const latLngs = getSelectionCorners(selection).map(([x, y]) => lv95ToLatLng(x, y));
   const bounds = L.latLngBounds(latLngs);
 

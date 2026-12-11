@@ -155,6 +155,8 @@
       background: #dbeafb;
     }
 
+    .place-picker { padding: .9rem 1.5rem; }
+
     .bbox-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -307,6 +309,13 @@
         <h1>Zivilschutz GIS &rarr; A0 PDF</h1>
         <p class="lead">Verschiebe den Druckrahmen am blauen Mittelpunkt. Bei freier Grösse kannst du auch die Ecken ziehen.</p>
       </div>
+      <div class="place-picker">
+        <label for="place-preset">Ortsansicht</label>
+        <select id="place-preset" aria-describedby="place-hint">
+          <option value="" disabled>Stadt oder Gemeinde wählen …</option>
+        </select>
+        <p id="place-hint" class="hint">Bei freier Grösse siehst du das ganze Gemeindegebiet. Bei festem Massstab springt der Rahmen zum Gemeindemittelpunkt.</p>
+      </div>
       <div id="map"></div>
       <div class="map-meta">
         <span><strong>OSM-Hintergrund:</strong> Leaflet mit OpenStreetMap-Kacheln</span>
@@ -395,6 +404,7 @@
   <script src="/vendor/leaflet-draw/dist/leaflet.draw.js" defer></script>
   <script src="/vendor/proj4/dist/proj4.js" defer></script>
   <script src="/static/print-layout.js" defer></script>
+  <script src="/static/place-presets.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ npm start
 Open [http://localhost:1726](http://localhost:1726) in your browser.
 
 1. Search the layer catalogue and tick the base map first, followed by any overlays. Selection persists across searches.
-2. Choose a fixed scale or set a custom extent (minimum width 50 m). Move the blue centre marker to position it.
+2. Choose a municipality under **Ortsansicht** or position the blue centre marker manually. At a free scale, each preset covers the municipal extent. At a fixed scale, the frame moves to the municipality’s LV95 reference point and keeps its dimensions. Custom extents start at 50 m wide.
 3. Check the map preview. Enable grayscale and adjust brightness if desired. The preview uses a lower WMS resolution, so labels and level of detail can differ from the PDF.
 4. Enter an optional title and click **PDF generieren & herunterladen**.
 5. Print on A0 landscape at **100% / actual size**. The map occupies up to 1149 × 801 mm inside 20 mm margins. At 1:5000 this covers 5745 × 4005 m in LV95. The title fits in the top margin.
@@ -117,6 +117,8 @@ Generates and streams an A0 PDF.
 ---
 
 ## Data source
+
+The place menu covers the 16 municipalities of the St.Gallen–Bodensee civil protection region. Preset coordinates are bundled with the frontend. [Member municipalities](https://www.tuebach.ch/dorfleben/bevoelkerungsschutz/) · [Federal municipality search in LV95](https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&origins=gg25&searchText=St.%20Gallen&sr=2056).
 
 Map data © [swisstopo](https://www.swisstopo.admin.ch/) via [wms.geo.admin.ch](https://wms.geo.admin.ch/).
 Usage is free for public geodata. See [geo.admin.ch terms of use](https://www.geo.admin.ch/en/geo-services/geo-services/terms-of-use.html).
