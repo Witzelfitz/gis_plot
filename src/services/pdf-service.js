@@ -35,33 +35,21 @@ function createDocumentBuffer(build) {
 }
 
 function drawNorthArrow(doc, mapRect) {
-  const x = mapRect.x + mapRect.width - 26;
-  const topY = mapRect.y + 18;
-  const bottomY = topY + 42;
+  // Use millimetres for the printed symbol and fit it inside narrow custom extents.
+  const unit = Math.min(mmToPt(1), mapRect.width / 40, mapRect.height / 64);
+  const x = mapRect.x + mapRect.width - 35 * unit;
+  const y = mapRect.y + 5 * unit;
+  doc.save().translate(x, y).scale(unit);
+  doc.roundedRect(0, 0, 30, 48, 2)
+    .lineWidth(0.35).fillAndStroke('white', '#404040');
+  doc.font('Helvetica-Bold').fontSize(14).fillColor('black');
+  doc.text('N', (30 - doc.widthOfString('N')) / 2, 2, { lineBreak: false });
 
-  doc
-    .save()
-    .lineWidth(1.5)
-    .moveTo(x, bottomY)
-    .lineTo(x, topY)
-    .strokeColor('black')
-    .stroke();
-
-  doc
-    .moveTo(x, topY - 10)
-    .lineTo(x - 7, topY + 6)
-    .lineTo(x + 7, topY + 6)
-    .fill('black');
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(10)
-    .fillColor('black')
-    .text('N', x - 5, bottomY + 4, {
-      width: 10,
-      align: 'center',
-    })
-    .restore();
+  // A split north arrow with an inset tail and its tip directly under the N.
+  doc.moveTo(15, 15).lineTo(24, 44).lineTo(15, 37).lineTo(6, 44)
+    .closePath().lineWidth(0.7).fillAndStroke('white', 'black');
+  doc.moveTo(15, 15).lineTo(15, 37).lineTo(6, 44).closePath().fill('black');
+  doc.restore();
 }
 
 function drawScaleBar(doc, mapRect, bbox, scale) {

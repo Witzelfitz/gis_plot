@@ -128,7 +128,21 @@
     .selected-layers button { width: auto; font-size: .8rem; padding: .4rem .6rem; }
     .preview { background: #fff; padding: 1rem 1.5rem 1.5rem; border-top: 1px solid #d9e2ec; }
     .preview h2 { font-size: 1.1rem; }
-    .preview img { width: 100%; height: auto; margin-top: .75rem; border: 1px solid #cbd2d9; }
+    .preview img { width: 100%; height: auto; vertical-align: top; border: 1px solid #cbd2d9; }
+    .preview .map-surface { margin-top: .75rem; }
+    .map-surface { position: relative; isolation: isolate; }
+    .north-arrow {
+      position: absolute; z-index: 1001; top: .65rem; right: .65rem;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 3px 6px 5px; pointer-events: none; color: black; background: white;
+      border: 1px solid #555; border-radius: 4px; font: bold 19px/1 system-ui, sans-serif;
+    }
+    .north-arrow::after {
+      content: ""; width: 18px; height: 28px;
+      background: linear-gradient(to right, black 50%, #aaa 50%);
+      clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
+    }
+    #preview-image[hidden] + .north-arrow { display: none; }
     .opacity-control { margin: .75rem 0; }
     input[type="range"] { width: 100%; accent-color: #0a5bc4; }
     .map-panel { align-self: start; }
@@ -316,7 +330,10 @@
         </select>
         <p id="place-hint" class="hint">Bei freier Grösse siehst du das ganze Gemeindegebiet. Bei festem Massstab springt der Rahmen zum Gemeindemittelpunkt.</p>
       </div>
-      <div id="map"></div>
+      <div class="map-surface">
+        <div id="map"></div>
+        <span class="north-arrow" role="img" aria-label="Norden">N</span>
+      </div>
       <div class="map-meta">
         <span><strong>OSM-Hintergrund:</strong> Leaflet mit OpenStreetMap-Kacheln</span>
       </div>
@@ -324,7 +341,10 @@
         <h2 id="preview-heading">Kartenvorschau</h2>
         <p class="hint">Gewählte Ebenen im Druckausschnitt. Die Vorschau ist vereinfacht. Beschriftungen und Details können im PDF abweichen.</p>
         <p id="preview-status" class="hint" role="status"></p>
-        <img id="preview-image" alt="Vorschau des gewählten Kartenausschnitts" hidden />
+        <div class="map-surface">
+          <img id="preview-image" alt="Vorschau des gewählten Kartenausschnitts" hidden />
+          <span class="north-arrow" role="img" aria-label="Gitternord (LV95)">N</span>
+        </div>
       </section>
     </section>
 
