@@ -1,7 +1,7 @@
 // Municipality extents and reference points in LV95 (east, north).
 // Source: geo.admin.ch SearchServer, origins=gg25, sr=2056, December 2026.
 const PLACE_PRESETS = [
-  { name: 'St.Gallen', bbox: [2739850, 1251039, 2750633, 1257682], center: [2747115, 1254359] },
+  { name: 'St. Gallen', bbox: [2739850, 1251039, 2750633, 1257682], center: [2747115, 1254359] },
   { name: 'Berg SG', bbox: [2745563, 1260034, 2749699, 1262691], center: [2748799, 1261420] },
   { name: 'Eggersriet', bbox: [2750177, 1255280, 2757776, 1259346], center: [2754902, 1257312] },
   { name: 'Gaiserwald', bbox: [2740098, 1253141, 2745191, 1257780], center: [2743057, 1255471] },

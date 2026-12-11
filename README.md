@@ -118,7 +118,7 @@ Generates and streams an A0 PDF.
 
 ## Data source
 
-The place menu covers the 16 municipalities of the St.Gallen–Bodensee civil protection region. Preset coordinates are bundled with the frontend. [Member municipalities](https://www.tuebach.ch/dorfleben/bevoelkerungsschutz/) · [Federal municipality search in LV95](https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&origins=gg25&searchText=St.%20Gallen&sr=2056).
+The place menu covers the 16 municipalities of the St.Gallen–Bodensee civil protection region. Preset coordinates are bundled with the frontend. [RZSO St. Gallen–Bodensee member municipalities](https://rzso-sgb.ch/) · [Federal municipality search in LV95](https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&origins=gg25&searchText=St.%20Gallen&sr=2056).
 
 Map data © [swisstopo](https://www.swisstopo.admin.ch/) via [wms.geo.admin.ch](https://wms.geo.admin.ch/).
 Usage is free for public geodata. See [geo.admin.ch terms of use](https://www.geo.admin.ch/en/geo-services/geo-services/terms-of-use.html).
