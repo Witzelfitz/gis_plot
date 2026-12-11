@@ -338,7 +338,7 @@ function compareRecommendedLayers(left, right) {
 function setScaleControls() {
   const fixed = Boolean(scaleInput.value);
   frameInputs.width.readOnly = fixed;
-  for (const button of [shrinkFrameBtn, growFrameBtn, useViewBtn, resetExtentBtn]) {
+  for (const button of [useViewBtn, resetExtentBtn]) {
     button.disabled = fixed;
   }
 }
@@ -390,17 +390,17 @@ function attachEvents() {
 
   resetExtentBtn.addEventListener('click', () => {
     selection = createSelectionFromBbox(SWITZERLAND_BBOX, {
-      mode: 'fit',
+      mode: 'cover',
     });
     renderSelection({ fitMap: true });
   });
 
   shrinkFrameBtn.addEventListener('click', () => {
-    scaleSelection(0.9);
+    stepFrame(-1);
   });
 
   growFrameBtn.addEventListener('click', () => {
-    scaleSelection(1.1);
+    stepFrame(1);
   });
 
   generateBtn.addEventListener('click', () => downloadMap('zip'));
@@ -437,13 +437,13 @@ function applySelectionInputs(event) {
   renderSelection({ fitMap: false });
 }
 
-function scaleSelection(factor) {
-  selection = {
-    ...selection,
-    width: Math.max(MIN_FRAME_WIDTH_M, selection.width * factor),
-  };
-  selection.height = selection.width / MAP_RATIO;
-  renderSelection({ fitMap: false });
+function stepFrame(direction) {
+  const next = PRINT_LAYOUT.adjacentScale(selection.width, direction);
+  if (!next) return;
+  if (scaleInput.value) scaleInput.value = String(next);
+  selection.width = PRINT_LAYOUT.widthAtScale(next);
+  selection.height = PRINT_LAYOUT.height * next / 1000;
+  renderSelection({ fitMap: true, placeName: placeInput.value });
 }
 
 function createSelectionFromBbox(bbox, options = {}) {
@@ -454,7 +454,12 @@ function createSelectionFromBbox(bbox, options = {}) {
     ? Math.max(bboxWidth, bboxHeight * MAP_RATIO)
     : Math.min(bboxWidth, bboxHeight * MAP_RATIO);
 
-  const width = scaleInput.value ? selection.width : Math.max(MIN_FRAME_WIDTH_M, candidateWidth);
+  // A drawn rectangle or municipality must fit completely inside a covering frame.
+  const widths = PRINT_LAYOUT.scales.map(scale => PRINT_LAYOUT.widthAtScale(scale));
+  const snapped = mode === 'cover'
+    ? widths.find(width => width >= candidateWidth)
+    : widths.reverse().find(width => width <= candidateWidth);
+  const width = scaleInput.value ? selection.width : Math.max(MIN_FRAME_WIDTH_M, snapped ?? candidateWidth);
 
   return {
     centerX: (bbox[0] + bbox[2]) / 2,
@@ -542,12 +547,21 @@ function renderSelection(options = {}) {
 function updateSelectionInputs() {
   frameInputs.centerX.value = Math.round(selection.centerX);
   frameInputs.centerY.value = Math.round(selection.centerY);
-  frameInputs.width.value = scaleInput.value ? Number(selection.width.toFixed(3)) : Math.round(selection.width);
+  frameInputs.width.value = Number(selection.width.toFixed(3));
   frameInputs.height.value = Number(selection.height.toFixed(3));
 
-  const denominator = Number(scaleInput.value) || Math.round(selection.width * 1000 / PRINT_LAYOUT.width);
-  const prefix = scaleInput.value ? 'Fixer Massstab' : 'Massstab ca.';
-  selectionSummaryEl.textContent = `${prefix} 1:${denominator.toLocaleString('de-CH')} · Kartenfläche auf A0: ${PRINT_LAYOUT.width} × ${PRINT_LAYOUT.height} mm`;
+  const exact = PRINT_LAYOUT.exactScale(selection);
+  const denominator = exact ?? Math.round(selection.width * 1000 / PRINT_LAYOUT.width);
+  const scaleText = `Massstab ${exact ? '' : 'ca. '}1:${denominator.toLocaleString('de-CH')}`;
+  const metres = (denominator / 100).toLocaleString('de-CH', { maximumFractionDigits: 2 });
+  document.getElementById('map-print-scale').textContent = scaleText;
+  selectionSummaryEl.textContent = `${scaleText} · 1 cm auf der Karte entspricht ${metres} m im Gelände (Druck bei 100 %).`;
+
+  for (const [button, direction, label] of [[shrinkFrameBtn, -1, 'Kleiner'], [growFrameBtn, 1, 'Grösser']]) {
+    const next = PRINT_LAYOUT.adjacentScale(selection.width, direction);
+    button.disabled = next === undefined;
+    button.textContent = next ? `${label} · 1:${next.toLocaleString('de-CH')}` : label;
+  }
 }
 
 function renderCornerHandles(latLngs) {
@@ -584,11 +598,8 @@ function updateSelectionFromCornerDrag(cornerIndex, latLng) {
   const [draggedX, draggedY] = latLngToLv95(latLng);
   const deltaX = draggedX - oppositeCorner[0];
   const deltaY = draggedY - oppositeCorner[1];
-  const nextWidth = Math.max(
-    MIN_FRAME_WIDTH_M,
-    Math.abs(deltaX),
-    Math.abs(deltaY) * MAP_RATIO,
-  );
+  const draggedWidth = Math.max(Math.abs(deltaX), Math.abs(deltaY) * MAP_RATIO);
+  const nextWidth = PRINT_LAYOUT.widthAtScale(PRINT_LAYOUT.closestScale(draggedWidth));
   const nextHeight = nextWidth / MAP_RATIO;
   const cornerSigns = [
     [-1, 1],

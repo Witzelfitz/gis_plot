@@ -32,6 +32,20 @@ test('fixed scales preserve LV95 metres per printed millimetre on both axes', ()
   }
 });
 
+test('free frame steps use the next standard scale in both directions', () => {
+  for (const [i, scale] of layout.scales.entries()) {
+    const width = layout.widthAtScale(scale);
+    assert.equal(layout.closestScale(width), scale);
+    assert.equal(layout.adjacentScale(width, -1), layout.scales[i - 1]);
+    assert.equal(layout.adjacentScale(width, 1), layout.scales[i + 1]);
+    assert.equal(layout.exactScale({ width, height: layout.height * scale / 1000 }), scale);
+  }
+  assert.equal(layout.closestScale(115), 100);
+  assert.equal(layout.adjacentScale(120, 1), 500);
+  assert.equal(layout.adjacentScale(120, -1), 100);
+  assert.equal(layout.exactScale({ width: 114.9, height: 79 }), undefined);
+});
+
 test('free extents keep their aspect ratio and existing requests default to colour', () => {
   const request = validate({});
   const size = getMapSize(request.bbox);

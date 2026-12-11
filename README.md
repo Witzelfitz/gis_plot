@@ -46,7 +46,7 @@ npm start
 Open [http://localhost:1726](http://localhost:1726) in your browser.
 
 1. Search the layer catalogue and tick the base map first, followed by any overlays. Selection persists across searches.
-2. Choose a municipality under **Ortsansicht** or position the blue centre marker manually. At a free scale, each preset covers the municipal extent. At a fixed scale, the frame moves to the municipality’s LV95 reference point and keeps its dimensions. Custom extents start at 50 m wide.
+2. Choose a municipality under **Ortsansicht** or position the blue centre marker manually. At a free scale, each preset covers the municipal extent. At a fixed scale, the frame moves to the municipality’s LV95 reference point and keeps its dimensions. Drawn frames snap to standard print scales. Use the smaller/larger frame buttons to step through the scales, or enter a custom width of at least 50 m.
 3. Check the map preview. Enable grayscale and reduce map opacity to lighten dark features. The preview uses a lower WMS resolution, so labels and level of detail can differ from the PDF.
 4. Enter an optional title and click **Karte + QR-Etiketten als ZIP** for the A0 map and one A4 sheet for [Q-Connect KF10659](https://q-designer.q-connect.com/product/kf10659/). Each of the eight 105 × 74 mm labels has two complete QR stickers. Cut along the horizontal dashed line to obtain 16 stickers, each 105 × 37 mm. Print the labels at 100% / actual size. **Nur Karten-PDF** downloads just the map.
 5. Print on A0 landscape at **100% / actual size**. The map occupies up to 1149 × 801 mm inside 20 mm margins. At 1:5000 this covers 5745 × 4005 m in LV95. The title fits in the top margin.
@@ -96,7 +96,7 @@ Generates and streams an A0 PDF.
 | `bbox` | `number[4]` | Axis-aligned bounding box in `crs` units (required for compatibility; UI sends it automatically) |
 | `printArea` | `object` | Fixed A0 landscape frame with `centerX`, `centerY`, `width`, `height`, `rotationDeg` (`0` in the current UI) |
 | `crs` | `string` | Coordinate reference system (default: `EPSG:2056`) |
-| `scale` | `number` | Optional fixed denominator (500, 1000, 2000, 2500, 5000, 10000, 25000, 50000, 100000). Requires an LV95 print area. The server uses its centre and calculates width and height from the scale. |
+| `scale` | `number` | Optional fixed denominator (100, 500, 1000, 2000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000). Requires an LV95 print area. The server uses its centre and calculates width and height from the scale. |
 | `grayscale` | `boolean` | Convert map imagery to grayscale (default false). |
 | `opacity` | `number` | Grayscale map opacity on white paper, integer from 0 to 100 (default 100). |
 | `brightness` | `number` | Legacy grayscale brightness in percent, integer from 50 to 150 (default 100). |

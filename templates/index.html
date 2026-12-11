@@ -321,7 +321,7 @@
       <div class="panel-head">
         <div class="eyebrow">Kartenausschnitt</div>
         <h1>Zivilschutz GIS &rarr; A0 PDF</h1>
-        <p class="lead">Verschiebe den Druckrahmen am blauen Mittelpunkt. Bei freier Grösse kannst du auch die Ecken ziehen.</p>
+        <p class="lead">Verschiebe den Druckrahmen am blauen Mittelpunkt. Beim freien Zeichnen und Ziehen der Ecken rastet die Rahmengrösse auf Standardmassstäbe ein. Eine eigene Breite kannst du in Metern eingeben.</p>
       </div>
       <div class="place-picker">
         <label for="place-preset">Ortsansicht</label>
@@ -335,7 +335,7 @@
         <span class="north-arrow" role="img" aria-label="Norden">N</span>
       </div>
       <div class="map-meta">
-        <span><strong>OSM-Hintergrund:</strong> Leaflet mit OpenStreetMap-Kacheln</span>
+        <strong id="map-print-scale"></strong>
       </div>
       <section class="preview" aria-labelledby="preview-heading">
         <h2 id="preview-heading">Kartenvorschau</h2>
@@ -391,7 +391,7 @@
             </div>
             <div>
               <label for="frame-width" style="font-weight:normal;font-size:.8rem">Breite Druckrahmen (m)</label>
-              <input type="number" id="frame-width" step="1" min="50" />
+              <input type="number" id="frame-width" step="any" min="50" />
             </div>
             <div>
               <label for="frame-height" style="font-weight:normal;font-size:.8rem">Höhe Druckrahmen (m)</label>
@@ -400,8 +400,8 @@
           </div>
           <div class="inline-actions">
             <button type="button" id="use-view-btn" class="secondary-btn">Ansicht übernehmen</button>
-            <button type="button" id="shrink-frame-btn" class="secondary-btn">10% kleiner</button>
-            <button type="button" id="grow-frame-btn" class="secondary-btn">10% größer</button>
+            <button type="button" id="shrink-frame-btn" class="secondary-btn">Kleinerer Ausschnitt</button>
+            <button type="button" id="grow-frame-btn" class="secondary-btn">Grösserer Ausschnitt</button>
             <button type="button" id="reset-extent-btn" class="secondary-btn">Ganze Schweiz</button>
           </div>
           <div id="selection-summary" class="selection-summary"></div>
