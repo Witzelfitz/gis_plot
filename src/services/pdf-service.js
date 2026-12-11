@@ -159,6 +159,13 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
     drawNorthArrow(doc, mapRect);
     drawScaleBar(doc, mapRect, bbox, scale);
 
+    if (crs === 'EPSG:2056') {
+      const format = new Intl.NumberFormat('de-CH', { maximumFractionDigits: 3 });
+      const reference = `LV95 (EPSG:2056) · Passkreuz oben links: E ${format.format(bbox[0])} m / N ${format.format(bbox[3])} m`;
+      doc.font('Helvetica-Bold').fontSize(10).fillColor('black')
+        .text(reference, marginX, pageHeight - marginY + mmToPt(9), { lineBreak: false });
+    }
+
     doc
       .font('Helvetica')
       .fontSize(7)
