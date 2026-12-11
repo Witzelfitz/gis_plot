@@ -40,7 +40,7 @@
     .map-panel {
       display: flex;
       flex-direction: column;
-      min-height: 760px;
+      min-height: 0;
     }
 
     .panel-head {
@@ -117,17 +117,21 @@
       color: #486581;
     }
 
-    select[multiple] {
-      height: 280px;
-      padding: .35rem;
+    .layer-list {
+      max-height: 16rem; overflow: auto; border: 1px solid #cbd2d9;
+      border-radius: 10px; padding: .5rem .75rem;
     }
-
-    select optgroup {
-      font-style: normal;
-      font-weight: 700;
-      color: #486581;
-    }
-
+    .layer-list h3 { color: #486581; font-size: .8rem; padding: .55rem 0; }
+    .layer-list label { display: flex; gap: .6rem; align-items: baseline; padding: .35rem 0; cursor: pointer; }
+    .layer-list small { display: block; color: #52606d; font-weight: 400; overflow-wrap: anywhere; }
+    .selected-layers { margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+    .selected-layers button { width: auto; font-size: .8rem; padding: .4rem .6rem; }
+    .preview { padding: 1rem 1.5rem 1.5rem; border-top: 1px solid #d9e2ec; }
+    .preview h2 { font-size: 1.1rem; }
+    .preview img { width: 100%; height: auto; margin-top: .75rem; border: 1px solid #cbd2d9; }
+    .brightness-control { margin: .75rem 0; }
+    input[type="range"] { width: 100%; accent-color: #0a5bc4; }
+    .map-panel { align-self: start; }
     .inline-actions {
       display: flex;
       gap: .65rem;
@@ -150,6 +154,8 @@
     .secondary-btn:hover:not(:disabled) {
       background: #dbeafb;
     }
+
+    .place-picker { padding: .9rem 1.5rem; }
 
     .bbox-grid {
       display: grid;
@@ -214,8 +220,8 @@
     #status.ok    { color: #27ae60; }
 
     #map {
-      min-height: 560px;
-      flex: 1;
+      height: clamp(380px, 50vh, 640px);
+
     }
 
     .map-meta {
@@ -260,19 +266,6 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
     }
 
-    .spinner {
-      display: inline-block;
-      width: 14px; height: 14px;
-      border: 2px solid #ccc;
-      border-top-color: #003366;
-      border-radius: 50%;
-      animation: spin .7s linear infinite;
-      vertical-align: middle;
-      margin-right: .4rem;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
     @media (max-width: 980px) {
       .app-shell {
         grid-template-columns: 1fr;
@@ -314,20 +307,32 @@
       <div class="panel-head">
         <div class="eyebrow">Kartenausschnitt</div>
         <h1>Zivilschutz GIS &rarr; A0 PDF</h1>
-        <p class="lead">Der Druckrahmen bleibt immer im A0-Querformat. Ziehe ein Hilfsrechteck für die Größe auf oder passe den Rahmen direkt über die Eckpunkte an.</p>
+        <p class="lead">Verschiebe den Druckrahmen am blauen Mittelpunkt. Bei freier Grösse kannst du auch die Ecken ziehen.</p>
+      </div>
+      <div class="place-picker">
+        <label for="place-preset">Ortsansicht</label>
+        <select id="place-preset" aria-describedby="place-hint">
+          <option value="" disabled>Stadt oder Gemeinde wählen …</option>
+        </select>
+        <p id="place-hint" class="hint">Bei freier Grösse siehst du das ganze Gemeindegebiet. Bei festem Massstab springt der Rahmen zum Gemeindemittelpunkt.</p>
       </div>
       <div id="map"></div>
       <div class="map-meta">
         <span><strong>OSM-Hintergrund:</strong> Leaflet mit OpenStreetMap-Kacheln</span>
-        <span><strong>Auswahl:</strong> Weiße Eckpunkte ziehen, Mittelpunkt verschieben</span>
       </div>
+      <section class="preview" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">Kartenvorschau</h2>
+        <p class="hint">Gewählte Ebenen im Druckausschnitt. Die Vorschau ist vereinfacht. Beschriftungen und Details können im PDF abweichen.</p>
+        <p id="preview-status" class="hint" role="status"></p>
+        <img id="preview-image" alt="Vorschau des gewählten Kartenausschnitts" hidden />
+      </section>
     </section>
 
     <section class="panel">
       <div class="panel-head">
         <div class="eyebrow">Druckauftrag</div>
         <h1>Layer und Ausgabe</h1>
-        <p class="lead">Empfohlene Zivilschutz-Layer stehen oben. Die Suche filtert Titel, Layer-ID und Beschreibung.</p>
+        <p class="lead">Wähle die Kartenebenen von unten nach oben: zuerst die Grundkarte, dann die Themen darüber.</p>
       </div>
 
       <div class="panel-body">
@@ -337,50 +342,60 @@
         </div>
 
         <div class="field">
-          <label for="layer-filter">Layer suchen</label>
+          <label for="layer-filter">Kartenebenen suchen</label>
           <input type="text" id="layer-filter" placeholder="z. B. kultur, notfall, kernanlage, alarm …" />
         </div>
 
         <div class="field">
-          <label for="layers">WMS-Layer <span style="font-weight:normal">(Ctrl/⌘ für Mehrfachauswahl)</span></label>
-          <select id="layers" multiple>
-            <option disabled>Lade Layer …</option>
-          </select>
-          <p class="hint">Empfohlen für ZS: Landeskarte, KGS Inventar, Notfallschutz Kernanlagen sowie relevante Alarmzentralen.</p>
+          <div id="layers" class="layer-list" role="group" aria-label="Verfügbare Kartenebenen"></div>
+          <p class="hint" id="result-count" role="status"></p>
+          <button id="more-layers" type="button" class="secondary-btn" hidden>Weitere Treffer anzeigen</button>
+          <h3 style="font-size:.9rem;margin-top:1rem">Für den Druck ausgewählt</h3>
+          <div id="selected-layers" class="selected-layers"></div>
         </div>
 
         <div class="field">
-          <label>Druckrahmen (EPSG:2056 / LV95)</label>
+          <label for="scale">Druckmassstab</label>
+          <select id="scale"><option value="">Freie Grösse</option></select>
+          <p class="hint">Für massstabgetreue Karten das PDF auf A0 quer mit 100 % / tatsächlicher Grösse drucken.</p>
+        </div>
+        <div class="field">
           <div class="bbox-grid">
             <div>
-              <label style="font-weight:normal;font-size:.8rem">Mittelpunkt Ost</label>
+              <label for="center-x" style="font-weight:normal;font-size:.8rem">Mittelpunkt Ost</label>
               <input type="number" id="center-x" step="1" />
             </div>
             <div>
-              <label style="font-weight:normal;font-size:.8rem">Mittelpunkt Nord</label>
+              <label for="center-y" style="font-weight:normal;font-size:.8rem">Mittelpunkt Nord</label>
               <input type="number" id="center-y" step="1" />
             </div>
             <div>
-              <label style="font-weight:normal;font-size:.8rem">Breite Druckrahmen (m)</label>
+              <label for="frame-width" style="font-weight:normal;font-size:.8rem">Breite Druckrahmen (m)</label>
               <input type="number" id="frame-width" step="1" min="50" />
             </div>
             <div>
-              <label style="font-weight:normal;font-size:.8rem">Höhe A0 quer (m)</label>
+              <label for="frame-height" style="font-weight:normal;font-size:.8rem">Höhe Druckrahmen (m)</label>
               <input type="number" id="frame-height" step="100" readonly />
             </div>
           </div>
           <div class="inline-actions">
-            <button type="button" id="use-view-btn" class="secondary-btn">Ansicht als A0 setzen</button>
+            <button type="button" id="use-view-btn" class="secondary-btn">Ansicht übernehmen</button>
             <button type="button" id="shrink-frame-btn" class="secondary-btn">10% kleiner</button>
             <button type="button" id="grow-frame-btn" class="secondary-btn">10% größer</button>
-            <button type="button" id="reset-extent-btn" class="secondary-btn">Schweiz zurücksetzen</button>
+            <button type="button" id="reset-extent-btn" class="secondary-btn">Ganze Schweiz</button>
           </div>
-          <p class="hint">Ausschnitte ab 50 m Breite werden auf A0 quer ausgegeben. Die weißen Eckpunkte lassen sich direkt ziehen; das Seitenverhältnis bleibt dabei gleich.</p>
           <div id="selection-summary" class="selection-summary"></div>
         </div>
 
+        <div class="field">
+          <label><input type="checkbox" id="grayscale" /> Karte in Graustufen drucken</label>
+          <div class="brightness-control" id="brightness-control" hidden>
+            <label for="brightness">Helligkeit · <output id="brightness-value" for="brightness">100 %</output></label>
+            <input type="range" id="brightness" min="50" max="150" value="100" step="1" />
+          </div>
+        </div>
         <button id="generate-btn">PDF generieren &amp; herunterladen</button>
-        <div id="status"></div>
+        <div id="status" role="status"></div>
       </div>
     </section>
   </div>
@@ -388,6 +403,8 @@
   <script src="/vendor/leaflet/dist/leaflet.js" defer></script>
   <script src="/vendor/leaflet-draw/dist/leaflet.draw.js" defer></script>
   <script src="/vendor/proj4/dist/proj4.js" defer></script>
+  <script src="/static/print-layout.js" defer></script>
+  <script src="/static/place-presets.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>

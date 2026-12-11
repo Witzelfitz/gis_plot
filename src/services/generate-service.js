@@ -1,8 +1,7 @@
-const { getA0PixelSize, getMapImage } = require('./map-service');
+const { getMapSize, getMapImage } = require('./map-service');
 const { renderA0Pdf } = require('./pdf-service');
 
-async function generatePdf({ layers, bbox, printArea, crs, title }) {
-  const { width, height } = getA0PixelSize();
+async function generatePdf({ layers, bbox, printArea, crs, title, scale, grayscale, brightness }) {
   const effectiveBbox = printArea
     ? [
         printArea.centerX - (printArea.width / 2),
@@ -12,16 +11,21 @@ async function generatePdf({ layers, bbox, printArea, crs, title }) {
       ]
     : bbox;
 
+  const size = getMapSize(effectiveBbox);
   const mapImage = await getMapImage({
     layers,
     bbox: effectiveBbox,
     crs,
-    width,
-    height,
+    width: size.width,
+    height: size.height,
+    grayscale,
+    brightness,
   });
 
   return renderA0Pdf({
     mapImage,
+    size,
+    scale,
     title,
     bbox: effectiveBbox,
     crs,

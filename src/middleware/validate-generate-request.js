@@ -1,3 +1,4 @@
+const layout = require('../../static/print-layout');
 const { wms } = require('../config');
 const { HttpError } = require('../errors/http-error');
 
@@ -82,8 +83,23 @@ function validateGenerateRequest(req, _res, next) {
     return;
   }
 
+  const { scale, grayscale = false, brightness = 100 } = req.body;
+  if (typeof grayscale !== 'boolean' || !Number.isInteger(brightness) || brightness < 50 || brightness > 150) {
+    return next(new HttpError(400, 'Expected a grayscale flag and brightness between 50 and 150'));
+  }
+  if (scale !== undefined) {
+    if (!layout.scales.includes(scale) || crs.trim() !== wms.defaultCrs || !normalizedPrintArea) {
+      return next(new HttpError(400, 'A fixed scale requires a supported denominator and an LV95 print area'));
+    }
+    normalizedPrintArea.width = layout.width * scale / 1000;
+    normalizedPrintArea.height = layout.height * scale / 1000;
+  }
+
   req.generateRequest = {
     layers: layers.map(layer => layer.trim()),
+    scale,
+    grayscale,
+    brightness,
     bbox: numericBbox,
     printArea: normalizedPrintArea,
     crs: crs.trim(),

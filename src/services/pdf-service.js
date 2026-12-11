@@ -1,6 +1,6 @@
 const PDFDocument = require('pdfkit');
 
-const { render } = require('../config');
+const layout = require('../../static/print-layout');
 const { roundScaleLength } = require('../utils/math');
 
 function mmToPt(mm) {
@@ -62,7 +62,7 @@ function drawNorthArrow(doc, mapRect) {
     .restore();
 }
 
-function drawScaleBar(doc, mapRect, bbox) {
+function drawScaleBar(doc, mapRect, bbox, scale) {
   const xSpanMeters = bbox[2] - bbox[0];
   const targetMeters = xSpanMeters * 0.2;
   const barMeters = roundScaleLength(targetMeters);
@@ -120,7 +120,7 @@ function drawScaleBar(doc, mapRect, bbox) {
     .font('Helvetica-Bold')
     .fontSize(8.5)
     .fillColor('#102a43')
-    .text(`Maßstab ca. 1:${formatScale(roundedScale)}`, barX, labelY + 14, {
+    .text(`Massstab ${scale ? '' : 'ca. '}1:${formatScale(scale || roundedScale)}`, barX, labelY + 14, {
       width: panelWidth - 20,
       align: 'left',
     });
@@ -135,19 +135,19 @@ function drawScaleBar(doc, mapRect, bbox) {
     });
 }
 
-async function renderA0Pdf({ mapImage, title, bbox, crs }) {
-  const pageWidth = mmToPt(render.a0WidthMm);
-  const pageHeight = mmToPt(render.a0HeightMm);
-  const marginX = mmToPt(render.marginMm);
-  const marginY = mmToPt(render.marginMm);
+async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale }) {
+  const pageWidth = mmToPt(layout.pageWidth);
+  const pageHeight = mmToPt(layout.pageHeight);
+  const marginX = mmToPt(layout.margin);
+  const marginY = mmToPt(layout.margin);
   const hasTitle = Boolean(title && title.trim());
-  const titleBandHeight = hasTitle ? pageHeight * 0.04 : 0;
-  const titleGap = hasTitle ? 18 : 0;
+  const width = mmToPt(size.widthMm);
+  const height = mmToPt(size.heightMm);
   const mapRect = {
-    x: marginX,
-    y: marginY + titleBandHeight + titleGap,
-    width: pageWidth - (2 * marginX),
-    height: pageHeight - (2 * marginY) - titleBandHeight - titleGap,
+    x: (pageWidth - width) / 2,
+    y: (pageHeight - height) / 2,
+    width,
+    height,
   };
 
   return createDocumentBuffer(doc => {
@@ -161,7 +161,9 @@ async function renderA0Pdf({ mapImage, title, bbox, crs }) {
         .font('Helvetica-Bold')
         .fontSize(28)
         .fillColor('black')
-        .text(title, marginX, marginY + 10, {
+        .text(title.replace(/\s+/g, ' '), marginX, mmToPt(5), {
+          height: marginY - mmToPt(5),
+          ellipsis: true,
           width: pageWidth - (2 * marginX),
           align: 'center',
         });
@@ -181,7 +183,7 @@ async function renderA0Pdf({ mapImage, title, bbox, crs }) {
       .restore();
 
     drawNorthArrow(doc, mapRect);
-    drawScaleBar(doc, mapRect, bbox);
+    drawScaleBar(doc, mapRect, bbox, scale);
 
     doc
       .font('Helvetica')

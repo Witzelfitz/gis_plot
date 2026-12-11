@@ -40,9 +40,6 @@ module.exports = {
     requestTimeoutMs: 20_000,
   },
   render: {
-    a0WidthMm: 1189,
-    a0HeightMm: 841,
-    marginMm: 20,
     dpi: 150,
   },
   rateLimit: {
