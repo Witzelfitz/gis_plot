@@ -3,7 +3,7 @@
 const SWITZERLAND_BBOX = [2480000, 1070000, 2840000, 1300000];
 const INITIAL_SELECTION_BBOX = [2744250, 1252716, 2746520, 1255623];
 const A0_LANDSCAPE_RATIO = 1189 / 841;
-const MIN_FRAME_WIDTH_M = 1000;
+const MIN_FRAME_WIDTH_M = 50;
 const DEFAULT_SELECTED_LAYER_IDS = ['ch.swisstopo.pixelkarte-farbe'];
 const RECOMMENDED_LAYER_IDS = [
   'ch.swisstopo.pixelkarte-farbe',

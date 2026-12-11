@@ -199,8 +199,11 @@ module.exports = {
 };
 
 function roundScaleDenominator(value) {
+  if (value < 100) {
+    return Math.max(1, Math.round(value));
+  }
   if (value < 1000) {
-    return Math.round(value / 50) * 50;
+    return Math.round(value / 10) * 10;
   }
   if (value < 10000) {
     return Math.round(value / 100) * 100;
