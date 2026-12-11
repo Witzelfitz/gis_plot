@@ -20,6 +20,7 @@ const LV95_PROJ = '+proj=somerc +lat_0=46.95240555555556 +lon_0=7.43958333333333
 const layerList = document.getElementById('layers');
 const layerFilterInput = document.getElementById('layer-filter');
 const generateBtn = document.getElementById('generate-btn');
+const pdfOnlyBtn = document.getElementById('pdf-only');
 const statusEl = document.getElementById('status');
 const useViewBtn = document.getElementById('use-view-btn');
 const resetExtentBtn = document.getElementById('reset-extent-btn');
@@ -402,7 +403,8 @@ function attachEvents() {
     scaleSelection(1.1);
   });
 
-  generateBtn.addEventListener('click', generatePdf);
+  generateBtn.addEventListener('click', () => downloadMap('zip'));
+  pdfOnlyBtn.addEventListener('click', () => downloadMap('pdf'));
 }
 
 function showPlaceOrCurrentSelection() {
@@ -613,7 +615,7 @@ function updateSelectionFromCornerDrag(cornerIndex, latLng) {
 // Generate PDF
 // ---------------------------------------------------------------------------
 
-async function generatePdf() {
+async function downloadMap(format) {
   const selectedLayers = Array.from(selectedLayerIds);
   if (selectedLayers.length === 0) {
     setStatus('error', 'Bitte mindestens einen Layer auswählen.');
@@ -623,11 +625,11 @@ async function generatePdf() {
   const settings = currentSettings();
   updateLink();
 
-  generateBtn.disabled = true;
-  setStatus('', 'PDF wird generiert …');
+  generateBtn.disabled = pdfOnlyBtn.disabled = true;
+  setStatus('', format === 'zip' ? 'Karte und Etiketten werden erstellt …' : 'PDF wird erstellt …');
 
   try {
-    const res = await fetch('/api/generate', {
+    const res = await fetch('/api/generate?format=' + format, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -648,15 +650,15 @@ async function generatePdf() {
     const contentDisposition = res.headers.get('Content-Disposition') || '';
     const nameMatch = contentDisposition.match(/filename="([^"]+)"/);
     anchor.href = url;
-    anchor.download = nameMatch ? nameMatch[1] : 'karte.pdf';
+    anchor.download = nameMatch ? nameMatch[1] : 'karte.' + format;
     anchor.click();
     URL.revokeObjectURL(url);
 
-    setStatus('ok', 'PDF erfolgreich generiert und heruntergeladen.');
+    setStatus('ok', format === 'zip' ? 'ZIP mit Karte und Etiketten heruntergeladen.' : 'Karten-PDF heruntergeladen.');
   } catch (err) {
     setStatus('error', `Fehler: ${err.message}`);
   } finally {
-    generateBtn.disabled = false;
+    generateBtn.disabled = pdfOnlyBtn.disabled = false;
   }
 }
 

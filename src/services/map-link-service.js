@@ -10,10 +10,8 @@ const base = process.env.PUBLIC_APP_URL || 'https://maps.zssg.app/';
 
 async function getPrintLink(settings) {
   const fragment = MapLink.encode(settings);
-  if ((base + fragment).length <= 350) return base + fragment;
-
-  // Keep dense QR codes readable on paper, including for unusually long layer lists.
-  const id = createHash('sha256').update(fragment).digest('hex').slice(0, 32);
+  const digest = createHash('sha256').update(fragment).digest().subarray(0, 16);
+  const id = digest.toString('hex');
   const target = path.join(directory, id);
   await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   const temp = target + '.' + randomUUID();
@@ -23,7 +21,7 @@ async function getPrintLink(settings) {
   } finally {
     await fs.rm(temp, { force: true });
   }
-  return base + '#karte=' + id;
+  return new URL('k/' + digest.toString('base64url'), base).href;
 }
 
 async function getSavedFragment(id) {

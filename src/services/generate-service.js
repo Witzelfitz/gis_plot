@@ -1,8 +1,13 @@
+const QRCode = require('qrcode');
+const { zipSync } = require('fflate');
+const { sanitizeFilename } = require('../utils/file');
+const { HttpError } = require('../errors/http-error');
+const { renderLabelSheet } = require('./label-service');
 const { getMapSize, getMapImage } = require('./map-service');
 const { renderA0Pdf } = require('./pdf-service');
 const { getPrintLink } = require('./map-link-service');
 
-async function generatePdf(settings) {
+async function generateDownload(settings, bundle) {
   const { layers, bbox, printArea, crs, title, scale, grayscale, brightness, opacity } = settings;
   const effectiveBbox = printArea
     ? [
@@ -13,6 +18,8 @@ async function generatePdf(settings) {
       ]
     : bbox;
 
+  const shareable = crs === 'EPSG:2056' && printArea && !printArea.rotationDeg && brightness === 100;
+  if (bundle && !shareable) throw new HttpError(400, 'Für QR-Etiketten ist ein teilbarer LV95-Druckrahmen erforderlich.');
   const size = getMapSize(effectiveBbox);
   const mapImage = await getMapImage({
     layers,
@@ -24,10 +31,12 @@ async function generatePdf(settings) {
     brightness,
   });
 
-  return renderA0Pdf({
+  const printLink = shareable ? await getPrintLink(settings) : undefined;
+  const qr = printLink && await QRCode.toBuffer(printLink, { errorCorrectionLevel: 'M', margin: 4, scale: 8 });
+  const mapPdf = await renderA0Pdf({
     mapImage,
-    printLink: crs === 'EPSG:2056' && printArea && !printArea.rotationDeg && brightness === 100
-      ? await getPrintLink(settings) : undefined,
+    printLink,
+    qr,
     opacity: grayscale ? opacity : 100,
     size,
     scale,
@@ -35,6 +44,16 @@ async function generatePdf(settings) {
     bbox: effectiveBbox,
     crs,
   });
+  const filename = sanitizeFilename(title);
+  if (!bundle) return { filename, type: 'application/pdf', data: mapPdf };
+
+  const stem = filename.slice(0, -4).slice(0, 120);
+  const labels = await renderLabelSheet({ qr, printLink, title, place: settings.place, scale });
+  const archive = zipSync({
+    [stem + '-A0.pdf']: mapPdf,
+    [stem + '-QR-Etiketten-A4.pdf']: labels,
+  }, { level: 0 });
+  return { filename: stem + '.zip', type: 'application/zip', data: Buffer.from(archive.buffer, archive.byteOffset, archive.byteLength) };
 }
 
-module.exports = { generatePdf };
+module.exports = { generateDownload };

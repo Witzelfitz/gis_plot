@@ -48,7 +48,7 @@ Open [http://localhost:1726](http://localhost:1726) in your browser.
 1. Search the layer catalogue and tick the base map first, followed by any overlays. Selection persists across searches.
 2. Choose a municipality under **Ortsansicht** or position the blue centre marker manually. At a free scale, each preset covers the municipal extent. At a fixed scale, the frame moves to the municipality’s LV95 reference point and keeps its dimensions. Custom extents start at 50 m wide.
 3. Check the map preview. Enable grayscale and reduce map opacity to lighten dark features. The preview uses a lower WMS resolution, so labels and level of detail can differ from the PDF.
-4. Enter an optional title and click **PDF generieren & herunterladen**.
+4. Enter an optional title and click **Karte + QR-Etiketten als ZIP** for the A0 map and one A4 page with 24 identical QR labels (3 × 8 at 70 × 37 mm). Print the labels at 100% / actual size. **Nur Karten-PDF** downloads just the map.
 5. Print on A0 landscape at **100% / actual size**. The map occupies up to 1149 × 801 mm inside 20 mm margins. At 1:5000 this covers 5745 × 4005 m in LV95. The title fits in the top margin.
 
 The complete application stack now runs in Node.js: Express routes, request validation middleware, WMS access, tile stitching, and A0 PDF rendering.
@@ -102,7 +102,7 @@ Generates and streams an A0 PDF.
 | `brightness` | `number` | Legacy grayscale brightness in percent, integer from 50 to 150 (default 100). |
 | `title` | `string` | Optional title printed on the map |
 
-**Response:** `application/pdf` file download.
+**Response:** `application/pdf` by default. For a shareable LV95 print area, `?format=zip` returns the map PDF and its matching A4 label PDF as `application/zip`.
 
 ---
 
@@ -133,4 +133,4 @@ Suggested repository description:
 
 **Kartenlink kopieren** copies the current view. The URL fragment preserves the LV95 print frame, fixed or free scale, ordered layers, title, municipality, grayscale and opacity, and the overview map position. Reopening the link loads these settings against the current WMS data.
 
-The A0 export marks LV95 easting on the top and bottom edges and northing on the left and right. All values are metres and use the actual exported bounding box. The PDF includes a clickable QR code for the map view. Its destination defaults to `https://maps.zssg.app/` and can be configured with `PUBLIC_APP_URL`. Most QR codes carry the settings directly. Longer URLs use an immutable snapshot in `MAP_LINK_DIR` (default `~/.local/share/gis_plot/links`). Retain this directory across deployments and include it in hosting backups to preserve printed short links.
+The A0 export marks LV95 easting on the top and bottom edges and northing on the left and right. All values are metres and use the actual exported bounding box. The PDF includes a clickable QR code for the map view. Its destination defaults to `https://maps.zssg.app/` and can be configured with `PUBLIC_APP_URL`. New QR codes on maps and adhesive labels share a short URL under `/k/` that opens an immutable snapshot in `MAP_LINK_DIR` (default `~/.local/share/gis_plot/links`). Retain this directory across deployments and include it in hosting backups to preserve printed short links.

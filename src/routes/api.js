@@ -4,9 +4,8 @@ const { rateLimit } = require('../config');
 const { HttpError } = require('../errors/http-error');
 const { createIpRateLimit } = require('../middleware/rate-limit');
 const { validateGenerateRequest } = require('../middleware/validate-generate-request');
-const { generatePdf } = require('../services/generate-service');
+const { generateDownload } = require('../services/generate-service');
 const { listLayers } = require('../services/wms-service');
-const { sanitizeFilename } = require('../utils/file');
 
 const { getSavedFragment } = require('../services/map-link-service');
 
@@ -31,11 +30,11 @@ router.get('/layers', async (_req, res, next) => {
 
 router.post('/generate', generateRateLimit, validateGenerateRequest, async (req, res, next) => {
   try {
-    const pdfBuffer = await generatePdf(req.generateRequest);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${sanitizeFilename(req.generateRequest.title)}"`);
-    res.setHeader('Content-Length', String(pdfBuffer.length));
-    res.status(200).send(pdfBuffer);
+    const download = await generateDownload(req.generateRequest, req.query.format === 'zip');
+    res.setHeader('Content-Type', download.type);
+    res.setHeader('Content-Disposition', `attachment; filename="${download.filename}"`);
+    res.setHeader('Content-Length', String(download.data.length));
+    res.status(200).send(download.data);
   } catch (error) {
     next(error instanceof HttpError ? error : new HttpError(500, 'PDF generation failed', { cause: error }));
   }

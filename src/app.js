@@ -17,6 +17,14 @@ app.get('/', (_req, res) => {
   res.sendFile(path.join(templateDir, 'index.html'));
 });
 
+app.get('/k/:code', (req, res, next) => {
+  const { code } = req.params;
+  if (!/^[A-Za-z0-9_-]{22}$/.test(code)) return next();
+  const digest = Buffer.from(code, 'base64url');
+  if (digest.toString('base64url') !== code) return next();
+  res.redirect('/#karte=' + digest.toString('hex'));
+});
+
 app.use('/api', apiRouter);
 
 app.use((_req, _res, next) => {

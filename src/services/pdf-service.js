@@ -1,38 +1,8 @@
-const PDFDocument = require('pdfkit');
-const QRCode = require('qrcode');
+const { createDocumentBuffer, mmToPt } = require('../utils/pdf');
 const { drawCoordinateMarks } = require('./coordinate-marks');
 
 const layout = require('../../static/print-layout');
 const { roundScaleLength } = require('../utils/math');
-
-function mmToPt(mm) {
-  return (mm / 25.4) * 72;
-}
-
-function createDocumentBuffer(build) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      autoFirstPage: false,
-      compress: true,
-      info: {
-        Title: 'gis_plot',
-        Producer: 'gis_plot Node.js server',
-      },
-    });
-
-    const chunks = [];
-    doc.on('data', chunk => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-
-    try {
-      build(doc);
-      doc.end();
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
 
 function drawNorthArrow(doc, mapRect) {
   // Use millimetres for the printed symbol and fit it inside narrow custom extents.
@@ -125,7 +95,7 @@ function drawScaleBar(doc, mapRect, bbox, scale) {
     });
 }
 
-async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 100, printLink }) {
+async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 100, printLink, qr }) {
   const pageWidth = mmToPt(layout.pageWidth);
   const pageHeight = mmToPt(layout.pageHeight);
   const marginX = mmToPt(layout.margin);
@@ -140,7 +110,6 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
     height,
   };
 
-  const qr = printLink && await QRCode.toBuffer(printLink, { errorCorrectionLevel: 'M', margin: 4, scale: 8 });
   return createDocumentBuffer(doc => {
     doc.addPage({
       size: [pageWidth, pageHeight],

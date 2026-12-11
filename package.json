@@ -10,6 +10,7 @@
   "dependencies": {
     "express": "^5.2.1",
     "fast-xml-parser": "^5.7.2",
+    "fflate": "0.8.2",
     "leaflet": "^1.9.4",
     "leaflet-draw": "^1.0.4",
     "pdfkit": "^0.18.0",
