@@ -48,7 +48,7 @@ Open [http://localhost:1726](http://localhost:1726) in your browser.
 1. Search the layer catalogue and tick the base map first, followed by any overlays. Selection persists across searches.
 2. Choose a municipality under **Ortsansicht** or position the blue centre marker manually. At a free scale, each preset covers the municipal extent. At a fixed scale, the frame moves to the municipality’s LV95 reference point and keeps its dimensions. Custom extents start at 50 m wide.
 3. Check the map preview. Enable grayscale and reduce map opacity to lighten dark features. The preview uses a lower WMS resolution, so labels and level of detail can differ from the PDF.
-4. Enter an optional title and click **Karte + QR-Etiketten als ZIP** for the A0 map and one A4 page with 24 identical QR labels (3 × 8 at 70 × 37 mm). Print the labels at 100% / actual size. **Nur Karten-PDF** downloads just the map.
+4. Enter an optional title and click **Karte + QR-Etiketten als ZIP** for the A0 map and one A4 sheet for [Q-Connect KF10659](https://q-designer.q-connect.com/product/kf10659/). Each of the eight 105 × 74 mm labels has two complete QR stickers. Cut along the horizontal dashed line to obtain 16 stickers, each 105 × 37 mm. Print the labels at 100% / actual size. **Nur Karten-PDF** downloads just the map.
 5. Print on A0 landscape at **100% / actual size**. The map occupies up to 1149 × 801 mm inside 20 mm margins. At 1:5000 this covers 5745 × 4005 m in LV95. The title fits in the top margin.
 
 The complete application stack now runs in Node.js: Express routes, request validation middleware, WMS access, tile stitching, and A0 PDF rendering.

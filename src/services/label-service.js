@@ -8,22 +8,27 @@ function renderLabelSheet({ qr, printLink, title, place, scale }) {
 
   return createDocumentBuffer(doc => {
     doc.addPage({ size: [mmToPt(210), mmToPt(297)], margin: 0 });
-    // Centre the 296 mm high grid on A4. Each cell is exactly 70 × 37 mm.
+    // KF10659 starts at the top left with no gaps. Each 105 × 74 mm label has two halves.
     const image = doc.openImage(qr);
     for (let row = 0; row < 8; row += 1) {
-      for (let col = 0; col < 3; col += 1) {
-        const left = mmToPt(col * 70);
-        const top = mmToPt(0.5 + row * 37);
-        const textX = left + mmToPt(32);
-        const textWidth = mmToPt(34);
-        doc.image(image, left + mmToPt(3), top + mmToPt(5), { width: mmToPt(27) });
+      for (let col = 0; col < 2; col += 1) {
+        const left = mmToPt(col * 105);
+        const top = mmToPt(row * 37);
+        const textX = left + mmToPt(37);
+        const textWidth = mmToPt(63);
+        if (row % 2 === 1) {
+          doc.save().lineWidth(mmToPt(0.15)).strokeColor('#888888')
+            .dash(mmToPt(1.4), { space: mmToPt(1) })
+            .moveTo(left + mmToPt(4), top).lineTo(left + mmToPt(101), top).stroke().restore();
+        }
+        doc.image(image, left + mmToPt(4), top + mmToPt(4), { width: mmToPt(29) });
         doc.font('Helvetica-Bold').fontSize(11).fillColor('black')
           .text(heading, textX, top + mmToPt(5), { width: textWidth, height: mmToPt(10), ellipsis: true });
         doc.font('Helvetica').fontSize(8)
           .text(detail, textX, top + mmToPt(16), { width: textWidth, height: mmToPt(5), ellipsis: true });
         doc.fontSize(7.5).text(url.host + '/k/', textX, top + mmToPt(24), { lineBreak: false });
         doc.font('Courier').fontSize(7).text(code, textX, top + mmToPt(28), { lineBreak: false });
-        doc.link(left + mmToPt(3), top + mmToPt(4), mmToPt(63), mmToPt(29), printLink);
+        doc.link(left + mmToPt(3), top + mmToPt(4), mmToPt(97), mmToPt(29), printLink);
       }
     }
   });

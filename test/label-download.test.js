@@ -42,7 +42,7 @@ test('ZIP download contains both PDFs with one short link that restores the prin
   const map = Buffer.from(files['Test-A0.pdf']).toString('latin1');
   const labels = Buffer.from(files['Test-QR-Etiketten-A4.pdf']).toString('latin1');
   const [link] = map.match(/https:\/\/maps\.example\.test\/k\/[\w-]{22}/);
-  assert.equal(labels.split(link).length - 1, 24);
+  assert.equal(labels.split(link).length - 1, 16);
   const redirect = await fetch(base + new URL(link).pathname, { redirect: 'manual' });
   const hash = redirect.headers.get('location');
   assert.match(hash, /^\/#karte=[a-f0-9]{32}$/);
