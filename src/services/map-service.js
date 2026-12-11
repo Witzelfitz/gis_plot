@@ -3,11 +3,27 @@ const { PNG } = require('pngjs');
 const { render, wms } = require('../config');
 const { fetchMapTile } = require('./wms-service');
 
-function getA0PixelSize() {
+const layout = require('../../static/print-layout');
+
+function getMapSize(bbox) {
+  const ratio = (bbox[2] - bbox[0]) / (bbox[3] - bbox[1]);
+  const widthMm = Math.min(layout.width, layout.height * ratio);
+  const heightMm = widthMm / ratio;
   return {
-    width: Math.round((render.a0WidthMm / 25.4) * render.dpi),
-    height: Math.round((render.a0HeightMm / 25.4) * render.dpi),
+    widthMm,
+    heightMm,
+    width: Math.max(1, Math.round(widthMm * render.dpi / 25.4)),
+    height: Math.max(1, Math.round(heightMm * render.dpi / 25.4)),
   };
+}
+
+function adjustGrayscale(png, brightness) {
+  const pixels = png.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const luma = pixels[i] * 0.2126 + pixels[i + 1] * 0.7152 + pixels[i + 2] * 0.0722;
+    const tone = Math.min(255, Math.round(luma * brightness / 100));
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = tone;
+  }
 }
 
 function createCanvas(width, height) {
@@ -32,9 +48,13 @@ function blitTile(target, tile, left, top) {
   }
 }
 
-async function getMapImage({ layers, bbox, crs, width, height }) {
+async function getMapImage({ layers, bbox, crs, width, height, grayscale, brightness }) {
   if (width <= wms.maxTilePx && height <= wms.maxTilePx) {
-    return fetchMapTile({ layers, bbox, crs, width, height });
+    const tile = await fetchMapTile({ layers, bbox, crs, width, height });
+    if (!grayscale) return tile;
+    const png = PNG.sync.read(tile);
+    adjustGrayscale(png, brightness);
+    return PNG.sync.write(png);
   }
 
   const cols = Math.ceil(width / wms.maxTilePx);
@@ -79,10 +99,11 @@ async function getMapImage({ layers, bbox, crs, width, height }) {
     blitTile(canvas, PNG.sync.read(tile.input), tile.left, tile.top);
   });
 
+  if (grayscale) adjustGrayscale(canvas, brightness);
   return PNG.sync.write(canvas);
 }
 
 module.exports = {
-  getA0PixelSize,
+  getMapSize,
   getMapImage,
 };

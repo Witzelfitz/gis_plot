@@ -2,7 +2,7 @@
 
 const SWITZERLAND_BBOX = [2480000, 1070000, 2840000, 1300000];
 const INITIAL_SELECTION_BBOX = [2744250, 1252716, 2746520, 1255623];
-const A0_LANDSCAPE_RATIO = 1189 / 841;
+const MAP_RATIO = PRINT_LAYOUT.width / PRINT_LAYOUT.height;
 const MIN_FRAME_WIDTH_M = 50;
 const DEFAULT_SELECTED_LAYER_IDS = ['ch.swisstopo.pixelkarte-farbe'];
 const RECOMMENDED_LAYER_IDS = [
@@ -17,7 +17,7 @@ const RECOMMENDED_LAYER_IDS = [
 ];
 const LV95_PROJ = '+proj=somerc +lat_0=46.95240555555556 +lon_0=7.439583333333333 +k_0=1 +x_0=2600000 +y_0=1200000 +ellps=bessel +towgs84=674.374,15.056,405.346,0,0,0,0 +units=m +no_defs +type=crs';
 
-const layersSelect = document.getElementById('layers');
+const layerList = document.getElementById('layers');
 const layerFilterInput = document.getElementById('layer-filter');
 const generateBtn = document.getElementById('generate-btn');
 const statusEl = document.getElementById('status');
@@ -34,8 +34,17 @@ const frameInputs = {
 };
 
 let availableLayers = [];
-let initialLayerSelectionDone = false;
-let selectedLayerIds = new Set();
+const selectedLayerIds = new Set();
+const scaleInput = document.getElementById('scale');
+const grayscaleInput = document.getElementById('grayscale');
+const brightnessInput = document.getElementById('brightness');
+const preview = document.getElementById('preview-image');
+const previewStatus = document.getElementById('preview-status');
+const selectedList = document.getElementById('selected-layers');
+const moreLayers = document.getElementById('more-layers');
+let resultLimit = 40;
+let previewTimer;
+let previewRevision = 0;
 let selection = null;
 let map;
 let selectionRectangle;
@@ -43,6 +52,10 @@ let selectionCenterMarker;
 let selectionCornerMarkers = [];
 
 proj4.defs('EPSG:2056', LV95_PROJ);
+
+for (const denominator of PRINT_LAYOUT.scales) {
+  scaleInput.add(new Option('1:' + denominator.toLocaleString('de-CH'), denominator));
+}
 
 initMap();
 attachEvents();
@@ -111,8 +124,13 @@ async function loadLayers() {
     }
 
     availableLayers = data;
+    for (const id of DEFAULT_SELECTED_LAYER_IDS) {
+      if (data.some(layer => layer.id === id)) selectedLayerIds.add(id);
+    }
+    renderSelectedLayers();
+    schedulePreview();
     renderLayerOptions();
-    setStatus('ok', `${data.length} Layer geladen. Empfohlene ZS-Layer stehen oben.`);
+    setStatus('', '');
   } catch (err) {
     setStatus('error', `Fehler beim Laden der Layer: ${err.message}`);
   }
@@ -120,11 +138,6 @@ async function loadLayers() {
 
 function renderLayerOptions() {
   const query = layerFilterInput.value.trim().toLowerCase();
-
-  if (!initialLayerSelectionDone && selectedLayerIds.size === 0) {
-    DEFAULT_SELECTED_LAYER_IDS.forEach(id => selectedLayerIds.add(id));
-    initialLayerSelectionDone = true;
-  }
 
   const filteredLayers = availableLayers.filter(layer => {
     if (!query) {
@@ -149,38 +162,59 @@ function renderLayerOptions() {
   recommendedLayers.sort(compareRecommendedLayers);
   otherLayers.sort((left, right) => left.title.localeCompare(right.title, 'de', { sensitivity: 'base' }));
 
-  layersSelect.innerHTML = '';
+  layerList.replaceChildren();
+  const visibleRecommended = recommendedLayers.slice(0, resultLimit);
+  const visibleOthers = otherLayers.slice(0, resultLimit - visibleRecommended.length);
+  addLayerGroup('Empfohlen für Zivilschutz', visibleRecommended);
+  addLayerGroup(query ? 'Weitere Treffer' : 'Weitere Kartenebenen', visibleOthers);
+  const visible = visibleRecommended.length + visibleOthers.length;
+  document.getElementById('result-count').textContent = filteredLayers.length
+    ? `${visible} von ${filteredLayers.length} Ebenen angezeigt`
+    : 'Keine Treffer. Versuche einen anderen Suchbegriff.';
+  moreLayers.hidden = visible >= filteredLayers.length;
+}
 
-  if (recommendedLayers.length > 0) {
-    layersSelect.appendChild(buildGroup('Empfohlen für Zivilschutz', recommendedLayers, selectedLayerIds));
-  }
-
-  if (otherLayers.length > 0) {
-    layersSelect.appendChild(buildGroup(query ? 'Weitere Treffer' : 'Alle Layer', otherLayers, selectedLayerIds));
-  }
-
-  if (recommendedLayers.length === 0 && otherLayers.length === 0) {
-    const opt = document.createElement('option');
-    opt.disabled = true;
-    opt.textContent = 'Keine Layer für diese Suche gefunden';
-    layersSelect.appendChild(opt);
+function addLayerGroup(title, layers) {
+  if (!layers.length) return;
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  layerList.append(heading);
+  for (const layer of layers) {
+    const row = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = layer.id;
+    checkbox.checked = selectedLayerIds.has(layer.id);
+    const name = document.createElement('span');
+    name.textContent = layer.title || layer.id;
+    const id = document.createElement('small');
+    id.textContent = layer.id;
+    name.append(id);
+    row.title = layer.abstract || '';
+    row.append(checkbox, name);
+    layerList.append(row);
   }
 }
 
-function buildGroup(label, layers, selectedIds) {
-  const group = document.createElement('optgroup');
-  group.label = label;
-
-  layers.forEach(layer => {
-    const opt = document.createElement('option');
-    opt.value = layer.id;
-    opt.textContent = `${layer.title || layer.id} (${layer.id})`;
-    opt.title = layer.abstract || '';
-    opt.selected = selectedIds.has(layer.id);
-    group.appendChild(opt);
-  });
-
-  return group;
+function renderSelectedLayers() {
+  selectedList.replaceChildren();
+  for (const id of selectedLayerIds) {
+    const title = availableLayers.find(layer => layer.id === id)?.title || id;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary-btn';
+    remove.textContent = title + ' ×';
+    remove.setAttribute('aria-label', title + ' entfernen');
+    remove.addEventListener('click', () => {
+      selectedLayerIds.delete(id);
+      renderSelectedLayers();
+      renderLayerOptions();
+      schedulePreview();
+      (selectedList.querySelector('button') || layerFilterInput).focus();
+    });
+    selectedList.append(remove);
+  }
+  if (!selectedLayerIds.size) selectedList.textContent = 'Keine Ebene ausgewählt.';
 }
 
 function isPinnedTopLayer(layer) {
@@ -220,12 +254,37 @@ function compareRecommendedLayers(left, right) {
 
 function attachEvents() {
   layerFilterInput.addEventListener('input', () => {
+    resultLimit = 40;
+    layerList.scrollTop = 0;
     renderLayerOptions();
   });
 
-  layersSelect.addEventListener('change', () => {
-    syncSelectedLayersFromDom();
+  moreLayers.addEventListener('click', () => {
+    resultLimit += 40;
+    renderLayerOptions();
   });
+  layerList.addEventListener('change', event => {
+    const checkbox = event.target;
+    if (checkbox.checked) selectedLayerIds.add(checkbox.value);
+    else selectedLayerIds.delete(checkbox.value);
+    renderSelectedLayers();
+    schedulePreview();
+  });
+
+  scaleInput.addEventListener('change', () => {
+    const fixed = Boolean(scaleInput.value);
+    frameInputs.width.readOnly = fixed;
+    for (const button of [shrinkFrameBtn, growFrameBtn, useViewBtn, resetExtentBtn]) {
+      button.disabled = fixed;
+    }
+    if (fixed) {
+      selection.width = PRINT_LAYOUT.width * Number(scaleInput.value) / 1000;
+      selection.height = PRINT_LAYOUT.height * Number(scaleInput.value) / 1000;
+    }
+    renderSelection({ fitMap: true });
+  });
+  grayscaleInput.addEventListener('change', updatePreviewTone);
+  brightnessInput.addEventListener('input', updatePreviewTone);
 
   frameInputs.centerX.addEventListener('change', applySelectionInputs);
   frameInputs.centerY.addEventListener('change', applySelectionInputs);
@@ -256,10 +315,10 @@ function attachEvents() {
   generateBtn.addEventListener('click', generatePdf);
 }
 
-function applySelectionInputs() {
-  const centerX = Number(frameInputs.centerX.value);
-  const centerY = Number(frameInputs.centerY.value);
-  const width = Number(frameInputs.width.value);
+function applySelectionInputs(event) {
+  const centerX = frameInputs.centerX.valueAsNumber;
+  const centerY = frameInputs.centerY.valueAsNumber;
+  const width = event.target === frameInputs.width ? frameInputs.width.valueAsNumber : selection.width;
 
   if ([centerX, centerY, width].some(value => Number.isNaN(value) || !Number.isFinite(value))) {
     return;
@@ -269,7 +328,7 @@ function applySelectionInputs() {
     centerX,
     centerY,
     width: Math.max(MIN_FRAME_WIDTH_M, width),
-    height: Math.max(MIN_FRAME_WIDTH_M, width) / A0_LANDSCAPE_RATIO,
+    height: Math.max(MIN_FRAME_WIDTH_M, width) / MAP_RATIO,
     rotationDeg: 0,
   };
   renderSelection({ fitMap: false });
@@ -280,7 +339,7 @@ function scaleSelection(factor) {
     ...selection,
     width: Math.max(MIN_FRAME_WIDTH_M, selection.width * factor),
   };
-  selection.height = selection.width / A0_LANDSCAPE_RATIO;
+  selection.height = selection.width / MAP_RATIO;
   renderSelection({ fitMap: false });
 }
 
@@ -289,16 +348,16 @@ function createSelectionFromBbox(bbox, options = {}) {
   const bboxWidth = bbox[2] - bbox[0];
   const bboxHeight = bbox[3] - bbox[1];
   const candidateWidth = mode === 'cover'
-    ? Math.max(bboxWidth, bboxHeight * A0_LANDSCAPE_RATIO)
-    : Math.min(bboxWidth, bboxHeight * A0_LANDSCAPE_RATIO);
+    ? Math.max(bboxWidth, bboxHeight * MAP_RATIO)
+    : Math.min(bboxWidth, bboxHeight * MAP_RATIO);
 
-  const width = Math.max(MIN_FRAME_WIDTH_M, candidateWidth);
+  const width = scaleInput.value ? selection.width : Math.max(MIN_FRAME_WIDTH_M, candidateWidth);
 
   return {
     centerX: (bbox[0] + bbox[2]) / 2,
     centerY: (bbox[1] + bbox[3]) / 2,
     width,
-    height: width / A0_LANDSCAPE_RATIO,
+    height: width / MAP_RATIO,
     rotationDeg: 0,
   };
 }
@@ -328,17 +387,11 @@ function getSelectionBoundingBbox(selectionState) {
 }
 
 function renderSelection(options = {}) {
-  const bbox = getSelectionBoundingBbox(selection);
-  const bounds = bboxToLeafletBounds(bbox);
-  const latLngs = [
-    bounds.getNorthWest(),
-    bounds.getNorthEast(),
-    bounds.getSouthEast(),
-    bounds.getSouthWest(),
-  ];
+  const latLngs = getSelectionCorners(selection).map(([x, y]) => lv95ToLatLng(x, y));
+  const bounds = L.latLngBounds(latLngs);
 
   if (!selectionRectangle) {
-    selectionRectangle = L.rectangle(bounds, {
+    selectionRectangle = L.polygon(latLngs, {
       color: '#0a5bc4',
       weight: 2,
       fillColor: '#0a5bc4',
@@ -346,7 +399,7 @@ function renderSelection(options = {}) {
       dashArray: '8 6',
     }).addTo(map);
   } else {
-    selectionRectangle.setBounds(bounds);
+    selectionRectangle.setLatLngs(latLngs);
   }
 
   const centerLatLng = lv95ToLatLng(selection.centerX, selection.centerY);
@@ -367,7 +420,13 @@ function renderSelection(options = {}) {
     selectionCenterMarker.setLatLng(centerLatLng);
   }
 
-  renderCornerHandles(latLngs);
+  if (scaleInput.value) {
+    selectionCornerMarkers.forEach(marker => marker.remove());
+    selectionCornerMarkers = [];
+  } else {
+    renderCornerHandles(latLngs);
+  }
+  schedulePreview();
 
   updateSelectionInputs();
 
@@ -379,11 +438,12 @@ function renderSelection(options = {}) {
 function updateSelectionInputs() {
   frameInputs.centerX.value = Math.round(selection.centerX);
   frameInputs.centerY.value = Math.round(selection.centerY);
-  frameInputs.width.value = Math.round(selection.width);
-  frameInputs.height.value = Math.round(selection.height);
+  frameInputs.width.value = scaleInput.value ? Number(selection.width.toFixed(3)) : Math.round(selection.width);
+  frameInputs.height.value = Number(selection.height.toFixed(3));
 
-  const bbox = getSelectionBoundingBbox(selection).map(value => Math.round(value));
-  selectionSummaryEl.textContent = `A0 quer fixiert 1189:841 | BBox ${bbox[0]}, ${bbox[1]}, ${bbox[2]}, ${bbox[3]}`;
+  const denominator = Number(scaleInput.value) || Math.round(selection.width * 1000 / PRINT_LAYOUT.width);
+  const prefix = scaleInput.value ? 'Fixer Massstab' : 'Massstab ca.';
+  selectionSummaryEl.textContent = `${prefix} 1:${denominator.toLocaleString('de-CH')} · Kartenfläche auf A0: ${PRINT_LAYOUT.width} × ${PRINT_LAYOUT.height} mm`;
 }
 
 function renderCornerHandles(latLngs) {
@@ -423,9 +483,9 @@ function updateSelectionFromCornerDrag(cornerIndex, latLng) {
   const nextWidth = Math.max(
     MIN_FRAME_WIDTH_M,
     Math.abs(deltaX),
-    Math.abs(deltaY) * A0_LANDSCAPE_RATIO,
+    Math.abs(deltaY) * MAP_RATIO,
   );
-  const nextHeight = nextWidth / A0_LANDSCAPE_RATIO;
+  const nextHeight = nextWidth / MAP_RATIO;
   const cornerSigns = [
     [-1, 1],
     [1, 1],
@@ -452,8 +512,6 @@ function updateSelectionFromCornerDrag(cornerIndex, latLng) {
 // ---------------------------------------------------------------------------
 
 async function generatePdf() {
-  syncSelectedLayersFromDom();
-
   const selectedLayers = Array.from(selectedLayerIds);
   if (selectedLayers.length === 0) {
     setStatus('error', 'Bitte mindestens einen Layer auswählen.');
@@ -461,10 +519,10 @@ async function generatePdf() {
   }
 
   const title = document.getElementById('title').value.trim();
-  const bbox = getSelectionBoundingBbox(selection).map(value => Math.round(value));
+  const bbox = getSelectionBoundingBbox(selection);
 
   generateBtn.disabled = true;
-  setStatus('', '<span class="spinner"></span>PDF wird generiert - dies kann 30-60 Sekunden dauern ...');
+  setStatus('', 'PDF wird generiert …');
 
   try {
     const res = await fetch('/api/generate', {
@@ -472,6 +530,9 @@ async function generatePdf() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         layers: selectedLayers,
+        scale: Number(scaleInput.value) || undefined,
+        grayscale: grayscaleInput.checked,
+        brightness: Number(brightnessInput.value),
         bbox,
         printArea: {
           centerX: selection.centerX,
@@ -512,18 +573,48 @@ async function generatePdf() {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function setStatus(cls, html) {
+function setStatus(cls, message) {
   statusEl.className = cls;
-  statusEl.innerHTML = html;
+  statusEl.textContent = message;
 }
 
-function syncSelectedLayersFromDom() {
-  const visibleIds = new Set(
-    Array.from(layersSelect.querySelectorAll('option[value]')).map(option => option.value),
-  );
+function updatePreviewTone() {
+  document.getElementById('brightness-control').hidden = !grayscaleInput.checked;
+  document.getElementById('brightness-value').value = brightnessInput.value + ' %';
+  preview.style.filter = grayscaleInput.checked
+    ? `grayscale(1) brightness(${brightnessInput.value}%)`
+    : '';
+}
 
-  visibleIds.forEach(id => selectedLayerIds.delete(id));
-  Array.from(layersSelect.selectedOptions).forEach(option => selectedLayerIds.add(option.value));
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  const revision = ++previewRevision;
+  preview.hidden = true;
+  if (!selectedLayerIds.size) {
+    previewStatus.textContent = 'Wähle eine Kartenebene für die Vorschau.';
+    return;
+  }
+  previewStatus.textContent = 'Vorschau wird geladen …';
+  previewTimer = setTimeout(() => {
+    const params = new URLSearchParams({
+      SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', CRS: 'EPSG:2056',
+      LAYERS: [...selectedLayerIds].join(','), BBOX: getSelectionBoundingBbox(selection).join(','),
+      WIDTH: '960', HEIGHT: String(Math.round(960 / MAP_RATIO)),
+      STYLES: '', FORMAT: 'image/png', TRANSPARENT: 'FALSE',
+    });
+    const image = new Image();
+    image.onload = () => {
+      if (revision !== previewRevision) return;
+      preview.src = image.src;
+      preview.hidden = false;
+      previewStatus.textContent = '';
+    };
+    image.onerror = () => {
+      if (revision !== previewRevision) return;
+      previewStatus.textContent = 'Die Kartenvorschau konnte nicht geladen werden.';
+    };
+    image.src = 'https://wms.geo.admin.ch/?' + params;
+  }, 450);
 }
 
 function lv95ToLatLng(x, y) {
@@ -543,13 +634,6 @@ function boundsToBbox(bounds) {
   const [xmax, ymax] = latLngToLv95(northEast);
 
   return [xmin, ymin, xmax, ymax];
-}
-
-function bboxToLeafletBounds(bbox) {
-  return L.latLngBounds(
-    lv95ToLatLng(bbox[0], bbox[1]),
-    lv95ToLatLng(bbox[2], bbox[3]),
-  );
 }
 
 function createHandleIcon(className) {

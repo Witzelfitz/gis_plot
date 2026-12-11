@@ -10,11 +10,11 @@ Fork of [`GentleBillow/gis_plot`](https://github.com/GentleBillow/gis_plot), ext
 
 - Browse all WMS layers available on `wms.geo.admin.ch`
 - Choose the print extent interactively on a Leaflet map with an OpenStreetMap background
-- Keep the print frame fixed to the A0 landscape aspect ratio
+- Choose a fixed print scale or resize the frame freely
 - Keep frequently used Zivilschutz layers pinned at the top of the selection
 - Select one or more layers and define a map extent in Swiss LV95 (EPSG:2056)
 - Generates an A0 PDF with optional title, north arrow, scale bar, and print date
-- Runs entirely locally — no data leaves your machine
+- Preview the selected layers from the federal WMS and adjust grayscale brightness before export
 
 ---
 
@@ -45,11 +45,11 @@ npm start
 
 Open [http://localhost:1726](http://localhost:1726) in your browser.
 
-1. Wait for the layer list to load (fetched live from geo.admin.ch)
-2. Draw the desired extent on the Leaflet map, move the center marker, or use the current map view
-3. Select one or more WMS layers (Ctrl/⌘ for multi-select); common Zivilschutz layers are pinned at the top
-4. Adjust frame size if needed (minimum width: 50 m, in 1 m steps), then enter a title
-5. Click **PDF generieren** — the PDF downloads automatically
+1. Search the layer catalogue and tick the base map first, followed by any overlays. Selection persists across searches.
+2. Choose a fixed scale or set a custom extent (minimum width 50 m). Move the blue centre marker to position it.
+3. Check the map preview. Enable grayscale and adjust brightness if desired. The preview uses a lower WMS resolution, so labels and level of detail can differ from the PDF.
+4. Enter an optional title and click **PDF generieren & herunterladen**.
+5. Print on A0 landscape at **100% / actual size**. The map occupies up to 1149 × 801 mm inside 20 mm margins. At 1:5000 this covers 5745 × 4005 m in LV95. The title fits in the top margin.
 
 The complete application stack now runs in Node.js: Express routes, request validation middleware, WMS access, tile stitching, and A0 PDF rendering.
 
@@ -96,6 +96,9 @@ Generates and streams an A0 PDF.
 | `bbox` | `number[4]` | Axis-aligned bounding box in `crs` units (required for compatibility; UI sends it automatically) |
 | `printArea` | `object` | Fixed A0 landscape frame with `centerX`, `centerY`, `width`, `height`, `rotationDeg` (`0` in the current UI) |
 | `crs` | `string` | Coordinate reference system (default: `EPSG:2056`) |
+| `scale` | `number` | Optional fixed denominator (500, 1000, 2000, 2500, 5000, 10000, 25000, 50000, 100000). Requires an LV95 print area. The server uses its centre and calculates width and height from the scale. |
+| `grayscale` | `boolean` | Convert map imagery to grayscale (default false). |
+| `brightness` | `number` | Grayscale brightness in percent, integer from 50 to 150 (default 100). |
 | `title` | `string` | Optional title printed on the map |
 
 **Response:** `application/pdf` file download.
