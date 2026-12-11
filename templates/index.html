@@ -396,6 +396,10 @@
           </div>
         </div>
         <button id="generate-btn">PDF generieren &amp; herunterladen</button>
+        <div class="inline-actions">
+          <button type="button" class="secondary-btn" id="copy-link">Kartenlink kopieren</button>
+        </div>
+        <input type="text" id="share-url" aria-label="Kartenlink zum Kopieren" readonly hidden />
         <div id="status" role="status"></div>
       </div>
     </section>
@@ -406,6 +410,7 @@
   <script src="/vendor/proj4/dist/proj4.js" defer></script>
   <script src="/static/print-layout.js" defer></script>
   <script src="/static/place-presets.js" defer></script>
+  <script src="/static/map-link.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>

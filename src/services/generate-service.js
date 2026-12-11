@@ -1,7 +1,9 @@
 const { getMapSize, getMapImage } = require('./map-service');
 const { renderA0Pdf } = require('./pdf-service');
+const { getPrintLink } = require('./map-link-service');
 
-async function generatePdf({ layers, bbox, printArea, crs, title, scale, grayscale, brightness, opacity }) {
+async function generatePdf(settings) {
+  const { layers, bbox, printArea, crs, title, scale, grayscale, brightness, opacity } = settings;
   const effectiveBbox = printArea
     ? [
         printArea.centerX - (printArea.width / 2),
@@ -24,6 +26,8 @@ async function generatePdf({ layers, bbox, printArea, crs, title, scale, graysca
 
   return renderA0Pdf({
     mapImage,
+    printLink: crs === 'EPSG:2056' && printArea && !printArea.rotationDeg && brightness === 100
+      ? await getPrintLink(settings) : undefined,
     opacity: grayscale ? opacity : 100,
     size,
     scale,

@@ -128,3 +128,9 @@ Usage is free for public geodata. See [geo.admin.ch terms of use](https://www.ge
 
 Suggested repository description:
 `Node.js web app for generating A0 Zivilschutz GIS PDFs from geo.admin.ch with interactive map-based extent selection.`
+
+## Map links and margin coordinates
+
+**Kartenlink kopieren** copies the current view. The URL fragment preserves the LV95 print frame, fixed or free scale, ordered layers, title, municipality, grayscale and opacity, and the overview map position. Reopening the link loads these settings against the current WMS data.
+
+The A0 export marks LV95 easting on the top and bottom edges and northing on the left and right. All values are metres and use the actual exported bounding box. The PDF includes a clickable QR code for the map view. Its destination defaults to `https://maps.zssg.app/` and can be configured with `PUBLIC_APP_URL`. Most QR codes carry the settings directly. Longer URLs use an immutable snapshot in `MAP_LINK_DIR` (default `~/.local/share/gis_plot/links`). Retain this directory across deployments and include it in hosting backups to preserve printed short links.

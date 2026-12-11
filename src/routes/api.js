@@ -8,10 +8,16 @@ const { generatePdf } = require('../services/generate-service');
 const { listLayers } = require('../services/wms-service');
 const { sanitizeFilename } = require('../utils/file');
 
+const { getSavedFragment } = require('../services/map-link-service');
+
 const router = express.Router();
 const generateRateLimit = createIpRateLimit({
   windowMs: rateLimit.generateWindowMs,
   keyPrefix: 'generate',
+});
+
+router.get('/map-links/:id', async (req, res) => {
+  res.json({ fragment: await getSavedFragment(req.params.id) });
 });
 
 router.get('/layers', async (_req, res, next) => {

@@ -34,7 +34,10 @@ const frameInputs = {
 };
 
 let availableLayers = [];
-const selectedLayerIds = new Set();
+const selectedLayerIds = new Set(DEFAULT_SELECTED_LAYER_IDS);
+const titleInput = document.getElementById('title');
+let linkReady = false;
+let linkTimer;
 const scaleInput = document.getElementById('scale');
 const placeInput = document.getElementById('place-preset');
 const grayscaleInput = document.getElementById('grayscale');
@@ -62,9 +65,86 @@ for (const place of PLACE_PRESETS) {
   placeInput.add(new Option(place.name, place.name));
 }
 
-initMap();
-attachEvents();
-loadLayers();
+initialize();
+
+async function initialize() {
+  const hash = location.hash;
+  window.addEventListener('hashchange', () => {
+    clearTimeout(linkTimer);
+    location.reload();
+  });
+  initMap();
+  let linkError;
+  if (hash) {
+    try {
+      let fragment = hash;
+      if (hash.startsWith('#karte=')) {
+        const id = hash.slice(7);
+        if (!/^[a-f0-9]{32}$/.test(id)) throw new Error('Ungültiger Kurzlink.');
+        const res = await fetch('/api/map-links/' + id);
+        if (!res.ok) throw new Error('Gespeicherte Karte nicht verfügbar.');
+        fragment = (await res.json()).fragment;
+      }
+      const state = MapLink.decode(fragment, PRINT_LAYOUT.scales);
+      selectedLayerIds.clear();
+      state.layers.forEach(id => selectedLayerIds.add(id));
+      selection = state.printArea;
+      scaleInput.value = state.scale || '';
+      setScaleControls();
+      titleInput.value = state.title;
+      grayscaleInput.checked = state.grayscale;
+      opacityInput.value = state.opacity;
+      updatePreviewTone();
+      renderSelection({ fitMap: !state.viewport, placeName: state.place });
+      if (state.viewport) map.setView(state.viewport.slice(0, 2), state.viewport[2], { animate: false });
+    } catch (error) {
+      linkError = error.message;
+    }
+  }
+  attachEvents();
+  map.on('moveend', scheduleLink);
+  linkReady = true;
+  if (!hash) updateLink();
+  await loadLayers();
+  if (linkError) setStatus('error', linkError);
+}
+
+function currentSettings() {
+  const center = map.getCenter();
+  return {
+    layers: [...selectedLayerIds], printArea: { ...selection }, scale: Number(scaleInput.value) || undefined,
+    grayscale: grayscaleInput.checked, opacity: Number(opacityInput.value),
+    title: titleInput.value.trim(), place: placeInput.value,
+    viewport: [center.lat, center.lng, map.getZoom()],
+  };
+}
+
+function updateLink() {
+  clearTimeout(linkTimer);
+  const hash = MapLink.encode(currentSettings());
+  if (hash !== location.hash) history.replaceState(null, '', hash);
+  document.getElementById('share-url').value = location.href;
+  return location.href;
+}
+
+function scheduleLink() {
+  if (!linkReady) return;
+  clearTimeout(linkTimer);
+  linkTimer = setTimeout(updateLink, 150);
+}
+
+async function copyLink() {
+  const url = updateLink();
+  try {
+    await navigator.clipboard.writeText(url);
+    setStatus('ok', 'Kartenlink kopiert.');
+  } catch {
+    const field = document.getElementById('share-url');
+    field.hidden = false;
+    field.select();
+    setStatus('', 'Kartenlink zum Kopieren markiert.');
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Map setup
@@ -129,13 +209,10 @@ async function loadLayers() {
     }
 
     availableLayers = data;
-    for (const id of DEFAULT_SELECTED_LAYER_IDS) {
-      if (data.some(layer => layer.id === id)) selectedLayerIds.add(id);
-    }
     renderSelectedLayers();
-    schedulePreview();
     renderLayerOptions();
-    setStatus('', '');
+    const missing = [...selectedLayerIds].filter(id => !data.some(layer => layer.id === id));
+    setStatus(missing.length ? 'error' : '', missing.length ? 'Ebene aktuell nicht verfügbar: ' + missing.join(', ') : '');
   } catch (err) {
     setStatus('error', `Fehler beim Laden der Layer: ${err.message}`);
   }
@@ -257,7 +334,17 @@ function compareRecommendedLayers(left, right) {
 // Selection handling
 // ---------------------------------------------------------------------------
 
+function setScaleControls() {
+  const fixed = Boolean(scaleInput.value);
+  frameInputs.width.readOnly = fixed;
+  for (const button of [shrinkFrameBtn, growFrameBtn, useViewBtn, resetExtentBtn]) {
+    button.disabled = fixed;
+  }
+}
+
 function attachEvents() {
+  titleInput.addEventListener('input', scheduleLink);
+  document.getElementById('copy-link').addEventListener('click', copyLink);
   layerFilterInput.addEventListener('input', () => {
     resultLimit = 40;
     layerList.scrollTop = 0;
@@ -279,12 +366,8 @@ function attachEvents() {
   placeInput.addEventListener('change', showPlaceOrCurrentSelection);
 
   scaleInput.addEventListener('change', () => {
-    const fixed = Boolean(scaleInput.value);
-    frameInputs.width.readOnly = fixed;
-    for (const button of [shrinkFrameBtn, growFrameBtn, useViewBtn, resetExtentBtn]) {
-      button.disabled = fixed;
-    }
-    if (fixed) {
+    setScaleControls();
+    if (scaleInput.value) {
       selection.width = PRINT_LAYOUT.width * Number(scaleInput.value) / 1000;
       selection.height = PRINT_LAYOUT.height * Number(scaleInput.value) / 1000;
     }
@@ -537,8 +620,8 @@ async function generatePdf() {
     return;
   }
 
-  const title = document.getElementById('title').value.trim();
-  const bbox = getSelectionBoundingBbox(selection);
+  const settings = currentSettings();
+  updateLink();
 
   generateBtn.disabled = true;
   setStatus('', 'PDF wird generiert …');
@@ -548,20 +631,9 @@ async function generatePdf() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        layers: selectedLayers,
-        scale: Number(scaleInput.value) || undefined,
-        grayscale: grayscaleInput.checked,
-        opacity: Number(opacityInput.value),
-        bbox,
-        printArea: {
-          centerX: selection.centerX,
-          centerY: selection.centerY,
-          width: selection.width,
-          height: selection.height,
-          rotationDeg: 0,
-        },
+        ...settings,
+        bbox: getSelectionBoundingBbox(selection),
         crs: 'EPSG:2056',
-        title,
       }),
     });
 
@@ -598,6 +670,7 @@ function setStatus(cls, message) {
 }
 
 function updatePreviewTone() {
+  scheduleLink();
   document.getElementById('opacity-control').hidden = !grayscaleInput.checked;
   document.getElementById('opacity-value').value = opacityInput.value + ' %';
   preview.style.filter = grayscaleInput.checked
@@ -606,6 +679,7 @@ function updatePreviewTone() {
 }
 
 function schedulePreview() {
+  scheduleLink();
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
   preview.hidden = true;

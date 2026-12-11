@@ -1,4 +1,6 @@
 const PDFDocument = require('pdfkit');
+const QRCode = require('qrcode');
+const { drawCoordinateMarks } = require('./coordinate-marks');
 
 const layout = require('../../static/print-layout');
 const { roundScaleLength } = require('../utils/math');
@@ -135,7 +137,7 @@ function drawScaleBar(doc, mapRect, bbox, scale) {
     });
 }
 
-async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 100 }) {
+async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 100, printLink }) {
   const pageWidth = mmToPt(layout.pageWidth);
   const pageHeight = mmToPt(layout.pageHeight);
   const marginX = mmToPt(layout.margin);
@@ -150,6 +152,7 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
     height,
   };
 
+  const qr = printLink && await QRCode.toBuffer(printLink, { errorCorrectionLevel: 'M', margin: 4, scale: 8 });
   return createDocumentBuffer(doc => {
     doc.addPage({
       size: [pageWidth, pageHeight],
@@ -159,10 +162,10 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
     if (hasTitle) {
       doc
         .font('Helvetica-Bold')
-        .fontSize(28)
+        .fontSize(21)
         .fillColor('black')
-        .text(title.replace(/\s+/g, ' '), marginX, mmToPt(5), {
-          height: marginY - mmToPt(5),
+        .text(title.replace(/\s+/g, ' '), marginX, mmToPt(2), {
+          height: mmToPt(11),
           ellipsis: true,
           width: pageWidth - (2 * marginX),
           align: 'center',
@@ -185,6 +188,17 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
       .stroke()
       .restore();
 
+    if (crs === 'EPSG:2056') drawCoordinateMarks(doc, mapRect, bbox);
+    if (qr) {
+      const side = mmToPt(32);
+      const x = mapRect.x + mapRect.width - side - mmToPt(4);
+      const y = mapRect.y + mapRect.height - side - mmToPt(9);
+      doc.save().rect(x, y, side, side + mmToPt(5)).fill('white');
+      doc.image(qr, x, y, { width: side, height: side });
+      doc.font('Helvetica').fontSize(9).fillColor('black')
+        .text('Karte öffnen', x, y + side, { width: side, align: 'center' });
+      doc.link(x, y, side, side + mmToPt(5), printLink).restore();
+    }
     drawNorthArrow(doc, mapRect);
     drawScaleBar(doc, mapRect, bbox, scale);
 
@@ -192,7 +206,7 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 
       .font('Helvetica')
       .fontSize(7)
       .fillColor('#555555')
-      .text(`Quelle: swisstopo - map.geo.admin.ch | ${crs}`, marginX, pageHeight - marginY + 4, {
+      .text(`Quelle: swisstopo - map.geo.admin.ch | ${crs}`, marginX, pageHeight - marginY + mmToPt(9), {
         width: pageWidth - (2 * marginX),
         align: 'right',
       });

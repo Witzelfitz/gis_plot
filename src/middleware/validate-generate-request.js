@@ -108,6 +108,11 @@ function validateGenerateRequest(req, _res, next) {
     printArea: normalizedPrintArea,
     crs: crs.trim(),
     title: title.trim(),
+    viewport: Array.isArray(req.body.viewport) && req.body.viewport.length === 3 &&
+      req.body.viewport.every(Number.isFinite) && Math.abs(req.body.viewport[0]) <= 90 &&
+      Number.isInteger(req.body.viewport[2]) && req.body.viewport[2] >= 0 && req.body.viewport[2] <= 19
+      ? req.body.viewport : undefined,
+    place: typeof req.body.place === 'string' ? req.body.place : '',
   };
 
   next();
