@@ -135,7 +135,7 @@ function drawScaleBar(doc, mapRect, bbox, scale) {
     });
 }
 
-async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale }) {
+async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale, opacity = 100 }) {
   const pageWidth = mmToPt(layout.pageWidth);
   const pageHeight = mmToPt(layout.pageHeight);
   const marginX = mmToPt(layout.margin);
@@ -169,10 +169,13 @@ async function renderA0Pdf({ mapImage, title, bbox, crs, size, scale }) {
         });
     }
 
-    doc.image(mapImage, mapRect.x, mapRect.y, {
-      width: mapRect.width,
-      height: mapRect.height,
-    });
+    doc.save()
+      .fillOpacity(opacity / 100)
+      .image(mapImage, mapRect.x, mapRect.y, {
+        width: mapRect.width,
+        height: mapRect.height,
+      })
+      .restore();
 
     doc
       .save()

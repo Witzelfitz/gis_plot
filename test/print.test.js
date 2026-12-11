@@ -38,6 +38,11 @@ test('free extents keep their aspect ratio and existing requests default to colo
   assert.equal(size.widthMm / size.heightMm, 0.5);
   assert.equal(request.grayscale, false);
   assert.equal(request.brightness, 100);
+  assert.equal(request.opacity, 100);
+  assert.equal(validate({ opacity: 0 }).opacity, 0);
+  for (const opacity of [-1, 101, 0.5]) {
+    assert.throws(() => validate({ opacity }), /opacity/);
+  }
   assert.throws(() => validate({ brightness: 151 }), /brightness/);
   assert.throws(() => validate({ scale: 1000 }), /LV95/);
 });

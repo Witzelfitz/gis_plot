@@ -83,9 +83,12 @@ function validateGenerateRequest(req, _res, next) {
     return;
   }
 
-  const { scale, grayscale = false, brightness = 100 } = req.body;
+  const { scale, grayscale = false, brightness = 100, opacity = 100 } = req.body;
   if (typeof grayscale !== 'boolean' || !Number.isInteger(brightness) || brightness < 50 || brightness > 150) {
     return next(new HttpError(400, 'Expected a grayscale flag and brightness between 50 and 150'));
+  }
+  if (!Number.isInteger(opacity) || opacity < 0 || opacity > 100) {
+    return next(new HttpError(400, 'Expected opacity between 0 and 100'));
   }
   if (scale !== undefined) {
     if (!layout.scales.includes(scale) || crs.trim() !== wms.defaultCrs || !normalizedPrintArea) {
@@ -100,6 +103,7 @@ function validateGenerateRequest(req, _res, next) {
     scale,
     grayscale,
     brightness,
+    opacity,
     bbox: numericBbox,
     printArea: normalizedPrintArea,
     crs: crs.trim(),

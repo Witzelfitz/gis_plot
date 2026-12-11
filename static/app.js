@@ -38,7 +38,7 @@ const selectedLayerIds = new Set();
 const scaleInput = document.getElementById('scale');
 const placeInput = document.getElementById('place-preset');
 const grayscaleInput = document.getElementById('grayscale');
-const brightnessInput = document.getElementById('brightness');
+const opacityInput = document.getElementById('opacity');
 const preview = document.getElementById('preview-image');
 const previewStatus = document.getElementById('preview-status');
 const selectedList = document.getElementById('selected-layers');
@@ -291,7 +291,7 @@ function attachEvents() {
     showPlaceOrCurrentSelection();
   });
   grayscaleInput.addEventListener('change', updatePreviewTone);
-  brightnessInput.addEventListener('input', updatePreviewTone);
+  opacityInput.addEventListener('input', updatePreviewTone);
 
   frameInputs.centerX.addEventListener('change', applySelectionInputs);
   frameInputs.centerY.addEventListener('change', applySelectionInputs);
@@ -551,7 +551,7 @@ async function generatePdf() {
         layers: selectedLayers,
         scale: Number(scaleInput.value) || undefined,
         grayscale: grayscaleInput.checked,
-        brightness: Number(brightnessInput.value),
+        opacity: Number(opacityInput.value),
         bbox,
         printArea: {
           centerX: selection.centerX,
@@ -598,10 +598,10 @@ function setStatus(cls, message) {
 }
 
 function updatePreviewTone() {
-  document.getElementById('brightness-control').hidden = !grayscaleInput.checked;
-  document.getElementById('brightness-value').value = brightnessInput.value + ' %';
+  document.getElementById('opacity-control').hidden = !grayscaleInput.checked;
+  document.getElementById('opacity-value').value = opacityInput.value + ' %';
   preview.style.filter = grayscaleInput.checked
-    ? `grayscale(1) brightness(${brightnessInput.value}%)`
+    ? `grayscale(1) opacity(${opacityInput.value}%)`
     : '';
 }
 

@@ -126,10 +126,10 @@
     .layer-list small { display: block; color: #52606d; font-weight: 400; overflow-wrap: anywhere; }
     .selected-layers { margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .4rem; }
     .selected-layers button { width: auto; font-size: .8rem; padding: .4rem .6rem; }
-    .preview { padding: 1rem 1.5rem 1.5rem; border-top: 1px solid #d9e2ec; }
+    .preview { background: #fff; padding: 1rem 1.5rem 1.5rem; border-top: 1px solid #d9e2ec; }
     .preview h2 { font-size: 1.1rem; }
     .preview img { width: 100%; height: auto; margin-top: .75rem; border: 1px solid #cbd2d9; }
-    .brightness-control { margin: .75rem 0; }
+    .opacity-control { margin: .75rem 0; }
     input[type="range"] { width: 100%; accent-color: #0a5bc4; }
     .map-panel { align-self: start; }
     .inline-actions {
@@ -389,9 +389,10 @@
 
         <div class="field">
           <label><input type="checkbox" id="grayscale" /> Karte in Graustufen drucken</label>
-          <div class="brightness-control" id="brightness-control" hidden>
-            <label for="brightness">Helligkeit · <output id="brightness-value" for="brightness">100 %</output></label>
-            <input type="range" id="brightness" min="50" max="150" value="100" step="1" />
+          <div class="opacity-control" id="opacity-control" hidden>
+            <label for="opacity">Deckkraft der Karte · <output id="opacity-value" for="opacity">100 %</output></label>
+            <input type="range" id="opacity" aria-describedby="opacity-hint" min="0" max="100" value="100" step="1" />
+            <p id="opacity-hint" class="hint">Für hellere Gebäude den Regler nach links ziehen.</p>
           </div>
         </div>
         <button id="generate-btn">PDF generieren &amp; herunterladen</button>
