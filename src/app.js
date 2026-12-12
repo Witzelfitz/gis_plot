@@ -17,7 +17,7 @@ app.use((req, _res, next) => {
   if (!observedProxy && forwarded) {
     const last = forwarded.split(',').pop().trim();
     console.info('Forwarding check', {
-      loopbackPeer: req.socket.remoteAddress === '127.0.0.1',
+      trustedProxyPeer: app.get('trust proxy fn')(req.socket.remoteAddress, 0),
       nearestForwardedClient: Boolean(isIP(last) && req.ip === last),
     });
     observedProxy = true;

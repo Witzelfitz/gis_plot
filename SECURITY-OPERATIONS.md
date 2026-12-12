@@ -4,7 +4,7 @@ Die Hostpoint-Instanz läuft mit Node 24. Vor einer Freigabe die Abhängigkeiten
 
 ## Proxy und Exporte
 
-Die App vertraut standardmässig nur der direkten Verbindung. Auf Hostpoint bindet der Dienst an 127.0.0.1 und Supervisor setzt für diesen Dienst `TRUST_PROXY="127.0.0.1"`. Nach Proxy-Änderungen beim ersten regulären öffentlichen Abruf die Meldung `Forwarding check` prüfen. Die Werte `loopbackPeer` und `nearestForwardedClient` sollen beide wahr sein. Die Diagnose protokolliert keine IP-Adressen. Bei geändertem Verbindungsweg die expliziten vertrauenswürdigen Adressen und die vom letzten Proxy gesetzten Header neu prüfen.
+Die App vertraut standardmässig nur der direkten Verbindung. Auf Hostpoint bindet der Dienst an 127.0.0.1 und Supervisor setzt für diesen Dienst `TRUST_PROXY="127.0.0.3"`. Nach Proxy-Änderungen beim ersten regulären öffentlichen Abruf die Meldung `Forwarding check` prüfen. Der Reverse-Proxy verbindet sich von 127.0.0.3 auf die lokale Listener-Adresse 127.0.0.1. Die Werte `trustedProxyPeer` und `nearestForwardedClient` sollen beide wahr sein. Die Diagnose protokolliert keine IP-Adressen. Bei geändertem Verbindungsweg die expliziten vertrauenswürdigen Adressen und die vom letzten Proxy gesetzten Header neu prüfen.
 
 Ein Worker führt jeweils einen Export aus und holt höchstens zwei Kacheln gleichzeitig. Zwei weitere validierte Aufträge dürfen bis zu 20 Sekunden warten. Volle oder abgelaufene Warteschlangen liefern HTTP 503 mit Retry-After. Für eine einzelne Client-IP gilt zusätzlich das 20-Sekunden-Limit mit HTTP 429. Abgebrochene Anfragen geben Warteplatz oder Worker frei. Die Laufzeitgrenze pro Renderauftrag beträgt zwei Minuten, das Leerlaufzeitlimit beim Übertragen des Ergebnisses eine Minute.
 
