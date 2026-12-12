@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 
 const { staticDir, templateDir, trustProxy } = require('./config');
+const { isIP } = require('node:net');
 const { HttpError } = require('./errors/http-error');
 const { apiRouter } = require('./routes/api');
 
@@ -9,8 +10,50 @@ const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', trustProxy);
-app.use(express.json({ limit: '1mb' }));
-app.use('/vendor', express.static(path.join(__dirname, '..', 'node_modules')));
+// Log the effective proxy configuration once, without recording client addresses.
+let observedProxy = false;
+app.use((req, _res, next) => {
+  const forwarded = req.get('X-Forwarded-For');
+  if (!observedProxy && forwarded) {
+    const last = forwarded.split(',').pop().trim();
+    console.info('Forwarding check', {
+      loopbackPeer: req.socket.remoteAddress === '127.0.0.1',
+      nearestForwardedClient: Boolean(isIP(last) && req.ip === last),
+    });
+    observedProxy = true;
+  }
+  next();
+});
+
+const policy = [
+  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://*.tile.openstreetmap.org https://wms.geo.admin.ch",
+  "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+].join('; ');
+
+app.use((_req, res, next) => {
+  res.set({
+    'Content-Security-Policy': policy,
+    'Strict-Transport-Security': 'max-age=31536000',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  });
+  next();
+});
+
+const vendorRoot = path.join(__dirname, '..', 'node_modules');
+const browserAssets = [
+  'leaflet/dist/leaflet.js', 'leaflet/dist/leaflet.css',
+  'leaflet-draw/dist/leaflet.draw.js', 'leaflet-draw/dist/leaflet.draw.css',
+  'proj4/dist/proj4.js',
+];
+for (const asset of browserAssets) {
+  app.get('/vendor/' + asset, (_req, res) => res.sendFile(path.join(vendorRoot, asset)));
+}
+for (const library of ['leaflet', 'leaflet-draw']) {
+  app.use('/vendor/' + library + '/dist/images', express.static(path.join(vendorRoot, library, 'dist/images')));
+}
 app.use('/static', express.static(staticDir));
 
 app.get('/', (_req, res) => {
@@ -38,7 +81,8 @@ app.use((error, _req, res, _next) => {
   }
 
   const statusCode = error.statusCode || 500;
-  const message = error.expose === false ? 'Internal server error' : error.message;
+  const message = statusCode >= 500 && !(error instanceof HttpError && error.expose)
+    ? 'Interner Serverfehler.' : error.message;
 
   if (statusCode >= 500) {
     console.error(error);

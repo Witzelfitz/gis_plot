@@ -76,28 +76,22 @@ async function getMapImage({ layers, bbox, crs, width, height, grayscale, bright
       const tileYMax = ymax - (top / height) * ySpan;
       const tileYMin = ymax - ((top + tileHeight) / height) * ySpan;
 
-      tileJobs.push(
-        fetchMapTile({
-          layers,
-          bbox: [tileXMin, tileYMin, tileXMax, tileYMax],
-          crs,
-          width: tileWidth,
-          height: tileHeight,
-        }).then(tileBuffer => ({
-          input: tileBuffer,
-          left,
-          top,
-        })),
-      );
+      tileJobs.push({
+        bbox: [tileXMin, tileYMin, tileXMax, tileYMax],
+        width: tileWidth, height: tileHeight, left, top,
+      });
     }
   }
 
-  const composites = await Promise.all(tileJobs);
   const canvas = createCanvas(width, height);
-
-  composites.forEach(tile => {
-    blitTile(canvas, PNG.sync.read(tile.input), tile.left, tile.top);
-  });
+  async function fetchTiles() {
+    while (tileJobs.length) {
+      const tile = tileJobs.shift();
+      const input = await fetchMapTile({ ...tile, layers, crs });
+      blitTile(canvas, PNG.sync.read(input), tile.left, tile.top);
+    }
+  }
+  await Promise.all([fetchTiles(), fetchTiles()]);
 
   if (grayscale) adjustGrayscale(canvas, brightness);
   return PNG.sync.write(canvas);

@@ -4,26 +4,19 @@ const host = process.env.HOST || '127.0.0.1';
 const port = Number.parseInt(process.env.PORT || '1726', 10);
 
 function parseTrustProxy(value) {
-  if (value === undefined) {
-    return true;
-  }
-
-  if (value === 'true') {
-    return true;
-  }
-  if (value === 'false') {
-    return false;
-  }
-
-  const numeric = Number.parseInt(value, 10);
-  if (!Number.isNaN(numeric)) {
-    return numeric;
+  if (!value || value === 'false') return false;
+  if (value === 'true') throw new Error('Configure TRUST_PROXY with explicit trusted addresses.');
+  if (/^\d+$/.test(value)) {
+    const hops = Number(value);
+    if (!Number.isSafeInteger(hops)) throw new Error('Invalid TRUST_PROXY hop count');
+    return hops;
   }
 
   return value;
 }
 
 module.exports = {
+  parseTrustProxy,
   host,
   port,
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),

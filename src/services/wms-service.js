@@ -57,11 +57,18 @@ async function fetchText(url) {
   return response.text();
 }
 
+let pendingCapabilities;
+
 async function listLayers() {
   if (layersCache.layers && layersCache.expiresAt > Date.now()) {
     return layersCache.layers;
   }
 
+  pendingCapabilities ??= loadLayers().finally(() => { pendingCapabilities = undefined; });
+  return pendingCapabilities;
+}
+
+async function loadLayers() {
   const params = new URLSearchParams({
     SERVICE: 'WMS',
     REQUEST: 'GetCapabilities',
