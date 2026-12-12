@@ -27,7 +27,7 @@ app.use((req, _res, next) => {
 
 const policy = [
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://*.tile.openstreetmap.org https://wms.geo.admin.ch",
+  "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://wms.geo.admin.ch",
   "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
 
@@ -37,7 +37,7 @@ app.use((_req, res, next) => {
     'Strict-Transport-Security': 'max-age=31536000',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
+    'Referrer-Policy': 'strict-origin',
   });
   next();
 });

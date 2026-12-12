@@ -47,6 +47,7 @@ test('browser serves required assets with a restrictive policy and refuses compr
   const page = await fetch(base);
   assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('referrer-policy'), 'strict-origin');
   assert.equal((await fetch(base + '/vendor/leaflet/dist/images/marker-icon.png')).status, 200);
   assert.equal((await fetch(base + '/vendor/express/package.json')).status, 404);
   const compressed = await fetch(base + '/api/generate', {
