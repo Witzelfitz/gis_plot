@@ -1,24 +1,23 @@
-const { parentPort, workerData } = require('node:worker_threads');
 const { render, wms } = require('../config');
 const { HttpError } = require('../errors/http-error');
 const { generateDownload } = require('./generate-service');
 
-// These values come from server configuration, never from the HTTP body.
-render.dpi = workerData.dpi;
-wms.url = workerData.wmsUrl;
-
-async function run() {
+process.once('message', async job => {
+  // These values come from server configuration, never from the HTTP body.
+  render.dpi = job.dpi;
+  wms.url = job.wmsUrl;
+  let result;
   try {
-    const { filename, type, data } = await generateDownload(workerData.settings, workerData.bundle);
-    const bytes = Uint8Array.from(data);
-    parentPort.postMessage({ filename, type, bytes }, [bytes.buffer]);
+    result = await generateDownload(job.settings, job.bundle);
   } catch (error) {
     console.error('Map export failed:', error);
-    parentPort.postMessage({
+    result = {
       error: error instanceof HttpError && error.expose ? error.message : 'Kartenexport fehlgeschlagen.',
       status: error instanceof HttpError ? error.statusCode : 500,
-    });
+    };
   }
-}
+  process.send(result, () => process.disconnect());
+});
 
-run();
+// A supervisor restart may close the parent while a WMS request is in flight.
+process.on('disconnect', () => process.exit(0));
